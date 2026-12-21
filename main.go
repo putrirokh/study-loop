@@ -159,6 +159,7 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 		task.PUT("/update/:id", apiHandler.TaskAPIHandler.UpdateTask)
 		task.DELETE("/delete/:id", apiHandler.TaskAPIHandler.DeleteTask)
 		task.GET("/list", apiHandler.TaskAPIHandler.GetTaskList)
+		task.GET("/stats", apiHandler.TaskAPIHandler.GetTaskStats)
 		task.GET("/category/:id", apiHandler.TaskAPIHandler.GetTaskListByCategory)
 	}
 

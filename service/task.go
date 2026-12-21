@@ -2,8 +2,10 @@ package service
 
 import (
 	"errors"
+	"time"
 
 	"github.com/putrirokh/study-loop/db/filebased"
+	"github.com/putrirokh/study-loop/internal/domain"
 	"github.com/putrirokh/study-loop/model"
 	repo "github.com/putrirokh/study-loop/repository"
 )
@@ -19,6 +21,7 @@ type TaskService interface {
 	GetByID(id int) (*model.Task, error)
 	GetList(userID int) ([]model.Task, error)
 	GetTaskCategory(categoryID int, userID int) ([]model.TaskCategory, error)
+	GetStats(userID int) (model.TaskStats, error)
 }
 
 type taskService struct {
@@ -75,6 +78,14 @@ func (s *taskService) GetList(userID int) ([]model.Task, error) {
 	}
 
 	return tasks, nil
+}
+
+func (s *taskService) GetStats(userID int) (model.TaskStats, error) {
+	tasks, err := s.taskRepository.GetList(userID)
+	if err != nil {
+		return model.TaskStats{}, err
+	}
+	return domain.ComputeStats(tasks, time.Now()), nil
 }
 
 func (s *taskService) GetTaskCategory(categoryID int, userID int) ([]model.TaskCategory, error) {

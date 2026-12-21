@@ -20,6 +20,7 @@ type TaskAPI interface {
 	GetTaskByID(c *gin.Context)
 	GetTaskList(c *gin.Context)
 	GetTaskListByCategory(c *gin.Context)
+	GetTaskStats(c *gin.Context)
 }
 
 type taskAPI struct {
@@ -264,6 +265,33 @@ func (t *taskAPI) GetTaskByID(c *gin.Context) {
 // @Failure      401 {object} model.ErrorResponse
 // @Failure      500 {object} model.ErrorResponse
 // @Router       /task/list [get]
+// GetTaskStats returns productivity analytics for the session user.
+//
+// @Summary      Task statistics
+// @Description  Totals, by-status counts, overdue count, 7/30-day completion rates and priority distribution for the authenticated user.
+// @Tags         tasks
+// @Produce      json
+// @Security     session_token
+// @Success      200 {object} model.TaskStats
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /task/stats [get]
+func (t *taskAPI) GetTaskStats(c *gin.Context) {
+	userID, ok := t.currentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, model.ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	stats, err := t.taskService.GetStats(userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, stats)
+}
+
 func (t *taskAPI) GetTaskList(c *gin.Context) {
 	userID, ok := t.currentUserID(c)
 	if !ok {

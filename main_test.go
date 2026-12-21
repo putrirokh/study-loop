@@ -887,5 +887,30 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 				})
 			})
 		})
+
+		Describe("Product API", func() {
+			Describe("Stats", func() {
+				When("requesting stats for the session user", func() {
+					It("should return computed task statistics", func() {
+						r, _ := http.NewRequest("GET", "/api/v1/task/stats", nil)
+						w := httptest.NewRecorder()
+
+						r.AddCookie(SetCookie(apiServer))
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+
+						var stats model.TaskStats
+						Expect(json.Unmarshal(w.Body.Bytes(), &stats)).Should(Succeed())
+						// Session user 1 owns tasks 1, 2 and 5.
+						Expect(stats.TotalTasks).To(Equal(3))
+						Expect(stats.ByStatus).To(Equal(map[string]int{"In Progress": 2, "Completed": 1}))
+						// All fixture deadlines are in the past; task 2 is completed.
+						Expect(stats.Overdue).To(Equal(2))
+						Expect(stats.PriorityDistribution).To(Equal(map[int]int{2: 1, 1: 1, 5: 1}))
+						Expect(stats.CompletionRate7d).To(Equal(0.0))
+					})
+				})
+			})
+		})
 	})
 })

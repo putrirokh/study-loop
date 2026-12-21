@@ -57,6 +57,17 @@ type UserTaskCategory struct {
 	Category string `json:"category"`
 }
 
+// TaskStats is the analytics payload served by GET /task/stats. All
+// numbers are computed from one user's tasks.
+type TaskStats struct {
+	TotalTasks           int            `json:"total_tasks"`
+	ByStatus             map[string]int `json:"by_status"`
+	Overdue              int            `json:"overdue"`
+	CompletionRate7d     float64        `json:"completion_rate_7d"`
+	CompletionRate30d    float64        `json:"completion_rate_30d"`
+	PriorityDistribution map[int]int    `json:"priority_distribution"`
+}
+
 type Credential struct {
 	Host         string
 	Username     string

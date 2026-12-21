@@ -911,6 +911,74 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 					})
 				})
 			})
+
+			Describe("Planner", func() {
+				When("generating a study plan", func() {
+					It("should schedule unfinished future-deadline tasks and persist the blocks", func() {
+						// Fixture deadlines are all in the past; add one
+						// task the planner can actually schedule. It gets
+						// auto-assigned ID 6 (after fixture tasks 1-5).
+						newTask := model.Task{
+							Title:           "Planner task",
+							Deadline:        "2027-01-31",
+							Priority:        3,
+							Status:          "In Progress",
+							CategoryID:      1,
+							EstimateMinutes: 90,
+						}
+						reqBody, _ := json.Marshal(newTask)
+						r, _ := http.NewRequest("POST", "/api/v1/task/add", bytes.NewReader(reqBody))
+						r.Header.Set("Content-Type", "application/json")
+						w := httptest.NewRecorder()
+						r.AddCookie(SetCookie(apiServer))
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+
+						planBody := []byte(`{"daily_minutes": 60, "days": 30}`)
+						r, _ = http.NewRequest("POST", "/api/v1/task/planner/generate", bytes.NewReader(planBody))
+						r.Header.Set("Content-Type", "application/json")
+						w = httptest.NewRecorder()
+						r.AddCookie(SetCookie(apiServer))
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+
+						var resp model.PlannerResponse
+						Expect(json.Unmarshal(w.Body.Bytes(), &resp)).Should(Succeed())
+
+						// 90 minutes at 60 minutes/day splits into two blocks.
+						minutesForNew := 0
+						blocksForNew := 0
+						for _, b := range resp.Blocks {
+							if b.TaskID == 6 {
+								minutesForNew += b.Minutes
+								blocksForNew++
+							}
+						}
+						Expect(minutesForNew).To(Equal(90))
+						Expect(blocksForNew).To(BeNumerically(">=", 2))
+						// Past-deadline fixture tasks are reported, not dropped.
+						Expect(resp.UnplannedTaskIDs).To(ContainElements(1, 5))
+						Expect(resp.UnplannedTaskIDs).ToNot(ContainElement(6))
+
+						// The plan replaced whatever was stored before.
+						r, _ = http.NewRequest("GET", "/api/v1/task/planner/blocks", nil)
+						w = httptest.NewRecorder()
+						r.AddCookie(SetCookie(apiServer))
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+
+						var stored []model.StudyBlock
+						Expect(json.Unmarshal(w.Body.Bytes(), &stored)).Should(Succeed())
+						storedMinutes := 0
+						for _, b := range stored {
+							if b.TaskID == 6 {
+								storedMinutes += b.Minutes
+							}
+						}
+						Expect(storedMinutes).To(Equal(90))
+					})
+				})
+			})
 		})
 	})
 })

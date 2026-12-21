@@ -36,6 +36,10 @@ type Storage interface {
 	GetCategoryByID(id int) (*model.Category, error)
 	GetCategories() ([]model.Category, error)
 
+	// Study planner blocks (replaces the user's previous schedule)
+	ReplaceStudyBlocks(userID int, blocks []model.StudyBlock) error
+	GetStudyBlocks(userID int) ([]model.StudyBlock, error)
+
 	// Lifecycle
 	CloseDB() error
 }

@@ -161,6 +161,8 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 		task.GET("/list", apiHandler.TaskAPIHandler.GetTaskList)
 		task.GET("/stats", apiHandler.TaskAPIHandler.GetTaskStats)
 		task.GET("/category/:id", apiHandler.TaskAPIHandler.GetTaskListByCategory)
+		task.POST("/planner/generate", apiHandler.TaskAPIHandler.GeneratePlanner)
+		task.GET("/planner/blocks", apiHandler.TaskAPIHandler.GetStudyBlocks)
 	}
 
 	category := gin.Group("/api/v1/category")

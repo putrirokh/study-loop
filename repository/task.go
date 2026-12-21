@@ -12,6 +12,8 @@ type TaskRepository interface {
 	GetByID(id int) (*model.Task, error)
 	GetList(userID int) ([]model.Task, error)
 	GetTaskCategory(categoryID int, userID int) ([]model.TaskCategory, error)
+	ReplaceStudyBlocks(userID int, blocks []model.StudyBlock) error
+	GetStudyBlocks(userID int) ([]model.StudyBlock, error)
 }
 
 type taskRepository struct {
@@ -64,4 +66,12 @@ func (t *taskRepository) GetTaskCategory(categoryID int, userID int) ([]model.Ta
 		return nil, err
 	}
 	return taskCategories, nil
+}
+
+func (t *taskRepository) ReplaceStudyBlocks(userID int, blocks []model.StudyBlock) error {
+	return t.store.ReplaceStudyBlocks(userID, blocks)
+}
+
+func (t *taskRepository) GetStudyBlocks(userID int) ([]model.StudyBlock, error) {
+	return t.store.GetStudyBlocks(userID)
 }

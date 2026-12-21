@@ -70,6 +70,10 @@ func InitDBPath(path string) (*Data, error) {
 		if err != nil {
 			return fmt.Errorf("create users bucket: %v", err)
 		}
+		_, err = tx.CreateBucketIfNotExists([]byte("Blocks"))
+		if err != nil {
+			return fmt.Errorf("create blocks bucket: %v", err)
+		}
 		return nil
 	})
 	if err != nil {
@@ -212,6 +216,85 @@ func (data *Data) GetCategories() ([]model.Category, error) {
 		return nil, fmt.Errorf("error fetching categories: %v", err)
 	}
 	return categories, nil
+}
+
+// ReplaceStudyBlocks deletes the user's previous schedule and stores
+// the new one in a single write transaction.
+func (data *Data) ReplaceStudyBlocks(userID int, blocks []model.StudyBlock) error {
+	return data.DB.Update(func(tx *bbolt.Tx) error {
+		b := tx.Bucket([]byte("Blocks"))
+		if b == nil {
+			return fmt.Errorf("blocks bucket not found")
+		}
+
+		// Collect keys first: deletion while iterating is not allowed.
+		var toDelete [][]byte
+		err := b.ForEach(func(k, v []byte) error {
+			var blk model.StudyBlock
+			if err := json.Unmarshal(v, &blk); err != nil {
+				return nil // skip bad records
+			}
+			if blk.UserID == userID {
+				toDelete = append(toDelete, append([]byte{}, k...))
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		for _, k := range toDelete {
+			if err := b.Delete(k); err != nil {
+				return err
+			}
+		}
+
+		// Sequence keys keep insertion (day) order.
+		maxID := 0
+		err = b.ForEach(func(k, _ []byte) error {
+			if id := btoi(k); id > maxID {
+				maxID = id
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+
+		for i := range blocks {
+			maxID++
+			blocks[i].ID = maxID
+			blocks[i].UserID = userID
+			v, err := json.Marshal(blocks[i])
+			if err != nil {
+				return err
+			}
+			if err := b.Put(itob(maxID), v); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (data *Data) GetStudyBlocks(userID int) ([]model.StudyBlock, error) {
+	var blocks []model.StudyBlock
+	err := data.DB.View(func(tx *bbolt.Tx) error {
+		b := tx.Bucket([]byte("Blocks"))
+		if b == nil {
+			return fmt.Errorf("blocks bucket not found")
+		}
+		return b.ForEach(func(_, v []byte) error {
+			var blk model.StudyBlock
+			if err := json.Unmarshal(v, &blk); err != nil {
+				return nil // skip bad records
+			}
+			if blk.UserID == userID {
+				blocks = append(blocks, blk)
+			}
+			return nil
+		})
+	})
+	return blocks, err
 }
 
 func (data *Data) Reset() error {

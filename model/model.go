@@ -68,6 +68,29 @@ type TaskStats struct {
 	PriorityDistribution map[int]int    `json:"priority_distribution"`
 }
 
+// StudyBlock is one scheduled chunk of study time for a task.
+type StudyBlock struct {
+	ID      int    `gorm:"primaryKey" json:"id"`
+	UserID  int    `json:"user_id" gorm:"index"`
+	TaskID  int    `json:"task_id"`
+	Date    string `json:"date"` // YYYY-MM-DD
+	Minutes int    `json:"minutes"`
+}
+
+// PlannerRequest drives POST /task/planner/generate.
+type PlannerRequest struct {
+	DailyMinutes int    `json:"daily_minutes"` // study capacity per day
+	Days         int    `json:"days"`          // horizon length, default 14
+	StartDate    string `json:"start_date"`    // optional YYYY-MM-DD, default today
+}
+
+// PlannerResponse is what generation returns: the schedule plus the
+// tasks that could not be fully planned before their deadline.
+type PlannerResponse struct {
+	Blocks           []StudyBlock `json:"blocks"`
+	UnplannedTaskIDs []int        `json:"unplanned_task_ids"`
+}
+
 type Credential struct {
 	Host         string
 	Username     string

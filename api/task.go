@@ -21,6 +21,8 @@ type TaskAPI interface {
 	GetTaskList(c *gin.Context)
 	GetTaskListByCategory(c *gin.Context)
 	GetTaskStats(c *gin.Context)
+	GeneratePlanner(c *gin.Context)
+	GetStudyBlocks(c *gin.Context)
 }
 
 type taskAPI struct {
@@ -290,6 +292,80 @@ func (t *taskAPI) GetTaskStats(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, stats)
+}
+
+// GeneratePlanner distributes the session user's study time.
+//
+// @Summary      Generate study plan
+// @Description  Greedily schedules unfinished tasks into daily study blocks: earliest deadline first, higher priority as tiebreaker, never past a deadline, never overbooking a day. Replaces the previous plan and reports tasks that could not fit.
+// @Tags         planner
+// @Accept       json
+// @Produce      json
+// @Security     session_token
+// @Param        body body model.PlannerRequest true "capacity and horizon"
+// @Success      200 {object} model.PlannerResponse
+// @Failure      400 {object} model.ErrorResponse
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /task/planner/generate [post]
+func (t *taskAPI) GeneratePlanner(c *gin.Context) {
+	userID, ok := t.currentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, model.ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	var req model.PlannerRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+	if req.DailyMinutes <= 0 {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: "daily_minutes must be positive"})
+		return
+	}
+	if req.Days > 365 {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: "days must be 365 or less"})
+		return
+	}
+
+	resp, err := t.taskService.GeneratePlanner(userID, req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, resp)
+}
+
+// GetStudyBlocks returns the current generated schedule.
+//
+// @Summary      List study blocks
+// @Description  Returns the user's most recently generated study blocks, in day order.
+// @Tags         planner
+// @Produce      json
+// @Security     session_token
+// @Success      200 {array} model.StudyBlock
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /task/planner/blocks [get]
+func (t *taskAPI) GetStudyBlocks(c *gin.Context) {
+	userID, ok := t.currentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, model.ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	blocks, err := t.taskService.ListStudyBlocks(userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+	if blocks == nil {
+		blocks = []model.StudyBlock{}
+	}
+
+	c.JSON(http.StatusOK, blocks)
 }
 
 func (t *taskAPI) GetTaskList(c *gin.Context) {

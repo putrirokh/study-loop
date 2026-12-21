@@ -2,10 +2,12 @@ package service
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/putrirokh/study-loop/db/filebased"
 	"github.com/putrirokh/study-loop/internal/domain"
+	"github.com/putrirokh/study-loop/internal/scheduler"
 	"github.com/putrirokh/study-loop/model"
 	repo "github.com/putrirokh/study-loop/repository"
 )
@@ -22,6 +24,8 @@ type TaskService interface {
 	GetList(userID int) ([]model.Task, error)
 	GetTaskCategory(categoryID int, userID int) ([]model.TaskCategory, error)
 	GetStats(userID int) (model.TaskStats, error)
+	GeneratePlanner(userID int, req model.PlannerRequest) (model.PlannerResponse, error)
+	ListStudyBlocks(userID int) ([]model.StudyBlock, error)
 }
 
 type taskService struct {
@@ -86,6 +90,60 @@ func (s *taskService) GetStats(userID int) (model.TaskStats, error) {
 		return model.TaskStats{}, err
 	}
 	return domain.ComputeStats(tasks, time.Now()), nil
+}
+
+// GeneratePlanner replaces the user's schedule with a fresh greedy plan
+// over their unfinished tasks (see ADR-0007). Finished and archived
+// tasks are never scheduled.
+func (s *taskService) GeneratePlanner(userID int, req model.PlannerRequest) (model.PlannerResponse, error) {
+	start := time.Now()
+	if req.StartDate != "" {
+		parsed, err := time.Parse("2006-01-02", req.StartDate)
+		if err != nil {
+			return model.PlannerResponse{}, fmt.Errorf("invalid start_date: %w", err)
+		}
+		start = parsed
+	}
+	days := req.Days
+	if days <= 0 {
+		days = 14
+	}
+
+	tasks, err := s.taskRepository.GetList(userID)
+	if err != nil {
+		return model.PlannerResponse{}, err
+	}
+
+	var candidates []model.Task
+	for _, t := range tasks {
+		if t.Status != domain.StatusCompleted && t.Status != domain.StatusArchived {
+			candidates = append(candidates, t)
+		}
+	}
+
+	blocks, unplanned := scheduler.Generate(scheduler.Input{
+		Tasks:        candidates,
+		Start:        start,
+		Days:         days,
+		DailyMinutes: req.DailyMinutes,
+	})
+
+	if blocks == nil {
+		blocks = []model.StudyBlock{}
+	}
+	if unplanned == nil {
+		unplanned = []int{}
+	}
+
+	if err := s.taskRepository.ReplaceStudyBlocks(userID, blocks); err != nil {
+		return model.PlannerResponse{}, err
+	}
+
+	return model.PlannerResponse{Blocks: blocks, UnplannedTaskIDs: unplanned}, nil
+}
+
+func (s *taskService) ListStudyBlocks(userID int) ([]model.StudyBlock, error) {
+	return s.taskRepository.GetStudyBlocks(userID)
 }
 
 func (s *taskService) GetTaskCategory(categoryID int, userID int) ([]model.TaskCategory, error) {

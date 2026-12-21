@@ -27,7 +27,7 @@ func NewPostgresStorage(dsn string) (*PostgresStorage, error) {
 		return nil, fmt.Errorf("connect to postgres: %w", err)
 	}
 
-	if err := gormDB.AutoMigrate(&model.User{}, &model.Category{}, &model.Task{}); err != nil {
+	if err := gormDB.AutoMigrate(&model.User{}, &model.Category{}, &model.Task{}, &model.StudyBlock{}); err != nil {
 		return nil, fmt.Errorf("automigrate schema: %w", err)
 	}
 
@@ -175,6 +175,30 @@ func (p *PostgresStorage) GetCategories() ([]model.Category, error) {
 	var categories []model.Category
 	err := p.DB.Order("id").Find(&categories).Error
 	return categories, err
+}
+
+// ReplaceStudyBlocks deletes the user's previous schedule and inserts
+// the new blocks in one transaction.
+func (p *PostgresStorage) ReplaceStudyBlocks(userID int, blocks []model.StudyBlock) error {
+	return p.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("user_id = ?", userID).Delete(&model.StudyBlock{}).Error; err != nil {
+			return err
+		}
+		for i := range blocks {
+			blocks[i].ID = 0
+			blocks[i].UserID = userID
+			if err := tx.Create(&blocks[i]).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (p *PostgresStorage) GetStudyBlocks(userID int) ([]model.StudyBlock, error) {
+	var blocks []model.StudyBlock
+	err := p.DB.Where("user_id = ?", userID).Order("date, id").Find(&blocks).Error
+	return blocks, err
 }
 
 func (p *PostgresStorage) CloseDB() error {

@@ -1,11 +1,18 @@
 package service
 
 import (
-	"github.com/putrirokh/studyloop/model"
-	repo "github.com/putrirokh/studyloop/repository"
 	"errors"
 	"time"
+
 	"github.com/golang-jwt/jwt"
+
+	"github.com/putrirokh/studyloop/model"
+	repo "github.com/putrirokh/studyloop/repository"
+)
+
+var (
+	ErrEmailExists        = errors.New("email already exists")
+	ErrInvalidCredentials = errors.New("wrong email or password")
 )
 
 type UserService interface {
@@ -29,7 +36,7 @@ func (s *userService) Register(user *model.User) (model.User, error) {
 	}
 
 	if dbUser.Email != "" || dbUser.ID != 0 {
-		return *user, errors.New("email already exists")
+		return *user, ErrEmailExists
 	}
 
 	user.CreatedAt = time.Now()
@@ -49,17 +56,21 @@ func (s *userService) Login(user *model.User) (token string, err error) {
 	}
 
 	if dbUser.Email == "" || dbUser.Password != user.Password {
-		return "", errors.New("wrong email or password")
+		return "", ErrInvalidCredentials
 	}
 
-	// Generate JWT token
-	tokenExp := time.Now().Add(time.Hour * 24).Unix() // Token expiration time (24 hours)
-	claims := jwt.MapClaims{
-		"userID": dbUser.ID,
-		"exp":    tokenExp,
+	// Generate a JWT signed with model.JwtKey, the same key the auth
+	// middleware verifies with, carrying the user ID in the same claim
+	// struct the middleware parses (see ADR-0001).
+	tokenExp := time.Now().Add(time.Hour * 24).Unix() // 24 hours
+	claims := &model.Claims{
+		UserID: dbUser.ID,
+		StandardClaims: jwt.StandardClaims{
+			ExpiresAt: tokenExp,
+		},
 	}
 	jwtToken := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	tokenString, err := jwtToken.SignedString([]byte("your-secret-key")) // Replace "your-secret-key" with your actual secret key
+	tokenString, err := jwtToken.SignedString(model.JwtKey)
 	if err != nil {
 		return "", err
 	}

@@ -1,15 +1,15 @@
 package main_test
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
 	main "github.com/putrirokh/studyloop"
 	"github.com/putrirokh/studyloop/db/filebased"
 	"github.com/putrirokh/studyloop/middleware"
 	"github.com/putrirokh/studyloop/model"
 	repo "github.com/putrirokh/studyloop/repository"
 	"github.com/putrirokh/studyloop/service"
-	"bytes"
-	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -81,13 +81,16 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 		// _, err = db.Connect(&dbCredential)
 		Expect(err).ShouldNot(HaveOccurred())
 
-		userService = service.NewUserService(userRepo)
-		categoryService = service.NewCategoryService(categoryRepo)
-		taskService = service.NewTaskService(taskRepo)
-
+		// Repositories must be created before the services that wrap them,
+		// otherwise the services keep pointing at the previous spec's
+		// already-closed database.
 		userRepo = repo.NewUserRepo(filebasedDb)
 		categoryRepo = repo.NewCategoryRepo(filebasedDb)
 		taskRepo = repo.NewTaskRepo(filebasedDb)
+
+		userService = service.NewUserService(userRepo)
+		categoryService = service.NewCategoryService(categoryRepo)
+		taskService = service.NewTaskService(taskRepo)
 
 		Expect(err).ShouldNot(HaveOccurred())
 

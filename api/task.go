@@ -1,12 +1,13 @@
 package api
 
 import (
-	"github.com/putrirokh/studyloop/model"
-	"github.com/putrirokh/studyloop/service"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/putrirokh/studyloop/model"
+	"github.com/putrirokh/studyloop/service"
 )
 
 type TaskAPI interface {
@@ -43,11 +44,40 @@ func (t *taskAPI) AddTask(c *gin.Context) {
 }
 
 func (t *taskAPI) UpdateTask(c *gin.Context) {
-	// TODO: answer here
+	taskID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: "Invalid task ID"})
+		return
+	}
+
+	var updatedTask model.Task
+	if err := c.ShouldBindJSON(&updatedTask); err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	updatedTask.ID = taskID
+	if err := t.taskService.Update(&updatedTask); err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, model.SuccessResponse{Message: "update task success"})
 }
 
 func (t *taskAPI) DeleteTask(c *gin.Context) {
-	// TODO: answer here
+	taskID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: "Invalid task ID"})
+		return
+	}
+
+	if err := t.taskService.Delete(taskID); err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, model.SuccessResponse{Message: "delete task success"})
 }
 
 func (t *taskAPI) GetTaskByID(c *gin.Context) {
@@ -67,9 +97,27 @@ func (t *taskAPI) GetTaskByID(c *gin.Context) {
 }
 
 func (t *taskAPI) GetTaskList(c *gin.Context) {
-	// TODO: answer here
+	tasks, err := t.taskService.GetList()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, tasks)
 }
 
 func (t *taskAPI) GetTaskListByCategory(c *gin.Context) {
-	// TODO: answer here
+	categoryID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: "Invalid category ID"})
+		return
+	}
+
+	taskCategories, err := t.taskService.GetTaskCategory(categoryID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, taskCategories)
 }

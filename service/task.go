@@ -37,7 +37,7 @@ func (s *taskService) Update(task *model.Task) error {
 		return err
 	}
 
-	return nil 
+	return nil
 }
 
 func (s *taskService) Delete(id int) error {
@@ -45,7 +45,7 @@ func (s *taskService) Delete(id int) error {
 	if err != nil {
 		return err
 	}
-	
+
 	return nil // TODO: replace this
 }
 
@@ -63,7 +63,7 @@ func (s *taskService) GetList() ([]model.Task, error) {
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return tasks, nil // TODO: replace this
 }
 
@@ -72,6 +72,6 @@ func (s *taskService) GetTaskCategory(id int) ([]model.TaskCategory, error) {
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return task, nil // TODO: replace this
 }

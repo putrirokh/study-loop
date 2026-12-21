@@ -4,7 +4,7 @@ import "time"
 
 type Category struct {
 	ID   int    `gorm:"primaryKey" json:"id"`
-	Name string `json:"name"`
+	Name string `json:"name" binding:"required"`
 }
 
 type User struct {
@@ -29,10 +29,10 @@ type UserRegister struct {
 
 type Task struct {
 	ID         int    `gorm:"primaryKey" json:"id"`
-	Title      string `json:"title"`
-	Deadline   string `json:"deadline"`
-	Priority   int    `json:"priority"`
-	Status     string `json:"status"`
+	Title      string `json:"title" binding:"required"`
+	Deadline   string `json:"deadline" binding:"required,datetime=2006-01-02"`
+	Priority   int    `json:"priority" binding:"min=1,max=5"`
+	Status     string `json:"status" binding:"required"`
 	CategoryID int    `json:"category_id"`
 	UserID     int    `json:"user_id"`
 }

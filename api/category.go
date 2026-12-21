@@ -1,12 +1,13 @@
 package api
 
 import (
-	"github.com/putrirokh/studyloop/model"
-	"github.com/putrirokh/studyloop/service"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/putrirokh/studyloop/model"
+	"github.com/putrirokh/studyloop/service"
 )
 
 type CategoryAPI interface {
@@ -42,11 +43,40 @@ func (ct *categoryAPI) AddCategory(c *gin.Context) {
 }
 
 func (ct *categoryAPI) UpdateCategory(c *gin.Context) {
-	// TODO: answer here
+	categoryID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: "invalid Category ID"})
+		return
+	}
+
+	var updatedCategory model.Category
+	if err := c.ShouldBindJSON(&updatedCategory); err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	updatedCategory.ID = categoryID
+	if err := ct.categoryService.Update(categoryID, updatedCategory); err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, model.SuccessResponse{Message: "category update success"})
 }
 
 func (ct *categoryAPI) DeleteCategory(c *gin.Context) {
-	// TODO: answer here
+	categoryID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: "Invalid category ID"})
+		return
+	}
+
+	if err := ct.categoryService.Delete(categoryID); err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, model.SuccessResponse{Message: "category delete success"})
 }
 
 func (ct *categoryAPI) GetCategoryByID(c *gin.Context) {
@@ -66,5 +96,11 @@ func (ct *categoryAPI) GetCategoryByID(c *gin.Context) {
 }
 
 func (ct *categoryAPI) GetCategoryList(c *gin.Context) {
-	// TODO: answer here
+	categories, err := ct.categoryService.GetList()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, categories)
 }

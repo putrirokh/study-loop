@@ -1,25 +1,27 @@
 package api
 
 import (
-    "github.com/putrirokh/studyloop/model"
-    "github.com/putrirokh/studyloop/service"
-    "net/http"
+	"errors"
+	"net/http"
 
-    "github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin"
+
+	"github.com/putrirokh/studyloop/model"
+	"github.com/putrirokh/studyloop/service"
 )
 
 type UserAPI interface {
-    Register(c *gin.Context)
-    Login(c *gin.Context)
-    GetUserTaskCategory(c *gin.Context)
+	Register(c *gin.Context)
+	Login(c *gin.Context)
+	GetUserTaskCategory(c *gin.Context)
 }
 
 type userAPI struct {
-    userService service.UserService
+	userService service.UserService
 }
 
 func NewUserAPI(userService service.UserService) *userAPI {
-    return &userAPI{userService}
+	return &userAPI{userService}
 }
 
 func (u *userAPI) Register(c *gin.Context) {
@@ -43,50 +45,59 @@ func (u *userAPI) Register(c *gin.Context) {
 
 	recordUser, err := u.userService.Register(&recordUser)
 	if err != nil {
+		if errors.Is(err, service.ErrEmailExists) {
+			c.JSON(http.StatusConflict, model.NewErrorResponse(err.Error()))
+			return
+		}
 		c.JSON(http.StatusInternalServerError, model.NewErrorResponse(err.Error()))
 		return
 	}
 
 	c.JSON(http.StatusCreated, model.NewSuccessResponse("register success"))
 }
+
 func (u *userAPI) Login(c *gin.Context) {
-    var userLogin model.UserLogin
+	var userLogin model.UserLogin
 
-    if err := c.BindJSON(&userLogin); err != nil {
-        c.JSON(http.StatusBadRequest, model.NewErrorResponse("invalid decode json"))
-        return
-    }
+	if err := c.BindJSON(&userLogin); err != nil {
+		c.JSON(http.StatusBadRequest, model.NewErrorResponse("invalid decode json"))
+		return
+	}
 
-    if userLogin.Email == "" || userLogin.Password == "" {
-        c.JSON(http.StatusBadRequest, model.NewErrorResponse("email or password is empty"))
-        return
-    }
+	if userLogin.Email == "" || userLogin.Password == "" {
+		c.JSON(http.StatusBadRequest, model.NewErrorResponse("email or password is empty"))
+		return
+	}
 
-    // Create a model.User instance from userLogin
-    user := model.User{Email: userLogin.Email, Password: userLogin.Password}
+	// Create a model.User instance from userLogin
+	user := model.User{Email: userLogin.Email, Password: userLogin.Password}
 
-    // Perform user login
-    token, err := u.userService.Login(&user)
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, model.NewErrorResponse(err.Error()))
-        return
-    }
+	// Perform user login
+	token, err := u.userService.Login(&user)
+	if err != nil {
+		if errors.Is(err, service.ErrInvalidCredentials) {
+			c.JSON(http.StatusUnauthorized, model.NewErrorResponse(err.Error()))
+			return
+		}
+		c.JSON(http.StatusInternalServerError, model.NewErrorResponse(err.Error()))
+		return
+	}
 
-    // Set JWT token as a cookie named "session_token"
-    c.SetCookie("session_token", token, 3600, "/", "localhost", false, true)
+	// Set JWT token as a cookie named "session_token"
+	c.SetCookie("session_token", token, 3600, "/", "localhost", false, true)
 
-    // Respond with success message
-    c.JSON(http.StatusOK, gin.H{"message": "login success"})
+	// Respond with success message
+	c.JSON(http.StatusOK, gin.H{"message": "login success"})
 }
 
 func (u *userAPI) GetUserTaskCategory(c *gin.Context) {
-    // Call userService to get user task categories
-    taskCategories, err := u.userService.GetUserTaskCategory()
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, model.NewErrorResponse(err.Error()))
-        return
-    }
+	// Call userService to get user task categories
+	taskCategories, err := u.userService.GetUserTaskCategory()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, model.NewErrorResponse(err.Error()))
+		return
+	}
 
-    // Respond with user task categories
-    c.JSON(http.StatusOK, taskCategories)
+	// Respond with user task categories
+	c.JSON(http.StatusOK, taskCategories)
 }

@@ -25,9 +25,7 @@ func NewTaskRepo(filebasedDb *filebased.Data) *taskRepository {
 }
 
 func (t *taskRepository) Store(task *model.Task) error {
-	t.filebased.StoreTask(*task)
-
-	return nil
+	return t.filebased.StoreTask(*task)
 }
 
 func (t *taskRepository) Update(task *model.Task) error {

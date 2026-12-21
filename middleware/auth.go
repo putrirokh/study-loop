@@ -1,38 +1,45 @@
 package middleware
 
 import (
-    "github.com/putrirokh/studyloop/model"
-    "net/http"
+	"net/http"
+	"strings"
 
-    "github.com/gin-gonic/gin"
-    "github.com/golang-jwt/jwt"
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt"
+
+	"github.com/putrirokh/studyloop/model"
 )
 
 func Auth() gin.HandlerFunc {
-    return gin.HandlerFunc(func(ctx *gin.Context) {
-        // TODO: answer here
-        cookie, err := ctx.Request.Cookie("session_token")
-        if err != nil {
-            ctx.AbortWithStatus(http.StatusSeeOther)
-            return
-        }
+	return gin.HandlerFunc(func(ctx *gin.Context) {
+		cookie, err := ctx.Request.Cookie("session_token")
+		if err != nil {
+			// JSON API clients get 401; browser navigations get redirected
+			// to the login flow (see ADR-0001).
+			if strings.Contains(ctx.GetHeader("Content-Type"), "application/json") {
+				ctx.AbortWithStatus(http.StatusUnauthorized)
+			} else {
+				ctx.AbortWithStatus(http.StatusSeeOther)
+			}
+			return
+		}
 
-        claims := &model.Claims{}
-        token, err := jwt.ParseWithClaims(cookie.Value, claims, func(t *jwt.Token) (interface{}, error) {
-            return model.JwtKey, nil
-        })
+		claims := &model.Claims{}
+		token, err := jwt.ParseWithClaims(cookie.Value, claims, func(t *jwt.Token) (interface{}, error) {
+			return model.JwtKey, nil
+		})
 
-        if err != nil {
-            ctx.AbortWithStatus(http.StatusBadRequest)
-            return
-        }
+		if err != nil {
+			ctx.AbortWithStatus(http.StatusBadRequest)
+			return
+		}
 
-        if !token.Valid {
-            ctx.AbortWithStatus(http.StatusUnauthorized)
-            return
-        }
+		if !token.Valid {
+			ctx.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
 
-        ctx.Set("id", claims.UserID)
-        ctx.Next()
-    })
+		ctx.Set("id", claims.UserID)
+		ctx.Next()
+	})
 }

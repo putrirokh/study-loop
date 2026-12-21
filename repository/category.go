@@ -22,8 +22,7 @@ func NewCategoryRepo(filebasedDb *filebased.Data) *categoryRepository {
 }
 
 func (c *categoryRepository) Store(Category *model.Category) error {
-	c.filebasedDb.StoreCategory(*Category)
-	return nil
+	return c.filebasedDb.StoreCategory(*Category)
 }
 
 func (c *categoryRepository) Update(id int, category model.Category) error {
@@ -31,7 +30,7 @@ func (c *categoryRepository) Update(id int, category model.Category) error {
 	if err != nil {
 		return err
 	}
-	return nil 
+	return nil
 }
 
 func (c *categoryRepository) Delete(id int) error {
@@ -53,5 +52,5 @@ func (c *categoryRepository) GetList() ([]model.Category, error) {
 	if err != nil {
 		return nil, err
 	}
-	return categories, nil 
+	return categories, nil
 }

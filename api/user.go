@@ -17,11 +17,13 @@ type UserAPI interface {
 }
 
 type userAPI struct {
-	userService service.UserService
+	userService  service.UserService
+	cookieDomain string
+	cookieSecure bool
 }
 
-func NewUserAPI(userService service.UserService) *userAPI {
-	return &userAPI{userService}
+func NewUserAPI(userService service.UserService, cookieDomain string, cookieSecure bool) *userAPI {
+	return &userAPI{userService, cookieDomain, cookieSecure}
 }
 
 func (u *userAPI) Register(c *gin.Context) {
@@ -83,8 +85,8 @@ func (u *userAPI) Login(c *gin.Context) {
 		return
 	}
 
-	// Set JWT token as a cookie named "session_token"
-	c.SetCookie("session_token", token, 3600, "/", "localhost", false, true)
+	// Set JWT token as an httpOnly cookie named "session_token"
+	c.SetCookie("session_token", token, 3600, "/", u.cookieDomain, u.cookieSecure, true)
 
 	// Respond with success message
 	c.JSON(http.StatusOK, gin.H{"message": "login success"})

@@ -9,7 +9,9 @@ import (
 	"github.com/putrirokh/study-loop/api"
 	"github.com/putrirokh/study-loop/db"
 	"github.com/putrirokh/study-loop/db/filebased"
+	"github.com/putrirokh/study-loop/internal/config"
 	"github.com/putrirokh/study-loop/middleware"
+	"github.com/putrirokh/study-loop/model"
 	repo "github.com/putrirokh/study-loop/repository"
 	"github.com/putrirokh/study-loop/service"
 )
@@ -21,6 +23,8 @@ type APIHandler struct {
 }
 
 func main() {
+	cfg := config.Load()
+
 	gin.SetMode(gin.ReleaseMode)
 
 	router := gin.New()
@@ -34,20 +38,28 @@ func main() {
 	}))
 	router.Use(gin.Recovery())
 
-	filebasedDb, err := filebased.InitDB()
+	store, err := filebased.InitDBPath(cfg.FileDBPath)
 	if err != nil {
 		panic(err)
 	}
 
-	router = RunServer(router, filebasedDb)
+	router = RunServer(router, store, cfg)
 
-	fmt.Println("Server is running on port 8080")
-	if err := router.Run(":8080"); err != nil {
+	fmt.Printf("Server is running on port %s\n", cfg.Port)
+	if err := router.Run(":" + cfg.Port); err != nil {
 		panic(err)
 	}
 }
 
-func RunServer(gin *gin.Engine, store db.Storage) *gin.Engine {
+// RunServer wires the storage, services and handlers onto the router.
+// A nil cfg falls back to development defaults, which is what the tests
+// use.
+func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engine {
+	if cfg == nil {
+		cfg = config.Defaults()
+	}
+	model.JwtKey = []byte(cfg.JwtSecret)
+
 	userRepo := repo.NewUserRepo(store)
 	categoryRepo := repo.NewCategoryRepo(store)
 	taskRepo := repo.NewTaskRepo(store)
@@ -56,7 +68,7 @@ func RunServer(gin *gin.Engine, store db.Storage) *gin.Engine {
 	categoryService := service.NewCategoryService(categoryRepo)
 	taskService := service.NewTaskService(taskRepo)
 
-	userAPIHandler := api.NewUserAPI(userService)
+	userAPIHandler := api.NewUserAPI(userService, cfg.CookieDomain, cfg.CookieSecure)
 	categoryAPIHandler := api.NewCategoryAPI(categoryService)
 	taskAPIHandler := api.NewTaskAPI(taskService)
 

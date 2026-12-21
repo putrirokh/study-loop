@@ -96,7 +96,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 		Expect(err).ShouldNot(HaveOccurred())
 
 		apiServer = gin.New()
-		apiServer = main.RunServer(apiServer, filebasedDb)
+		apiServer = main.RunServer(apiServer, filebasedDb, nil)
 
 		expectedUserTask = []model.UserTaskCategory{
 			{

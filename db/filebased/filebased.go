@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strconv"
 	"time"
 
 	"github.com/putrirokh/studyloop/model"
@@ -15,6 +16,26 @@ import (
 
 // ErrRecordNotFound is returned when a key is absent from its bucket.
 var ErrRecordNotFound = errors.New("record not found")
+
+// nextStringID returns the highest decimal-string key in the bucket plus
+// one, for auto-assigning IDs on insert. Tasks and categories are keyed
+// by decimal string; users use itob keys and manage their own IDs.
+func nextStringID(b *bbolt.Bucket) (int, error) {
+	maxID := 0
+	err := b.ForEach(func(k, _ []byte) error {
+		if k == nil {
+			return nil
+		}
+		if id, err := strconv.Atoi(string(k)); err == nil && id > maxID {
+			maxID = id
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return maxID + 1, nil
+}
 
 type Data struct {
 	DB *bbolt.DB
@@ -49,23 +70,39 @@ func InitDB() (*Data, error) {
 }
 
 func (data *Data) StoreTask(task model.Task) error {
-	taskJSON, err := json.Marshal(task)
-	if err != nil {
-		return err
-	}
 	return data.DB.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte("Tasks"))
+		if task.ID <= 0 {
+			// Insert without an explicit ID: auto-assign so concurrent
+			// adds cannot collide on key "0".
+			id, err := nextStringID(b)
+			if err != nil {
+				return err
+			}
+			task.ID = id
+		}
+		taskJSON, err := json.Marshal(task)
+		if err != nil {
+			return err
+		}
 		return b.Put([]byte(fmt.Sprintf("%d", task.ID)), taskJSON)
 	})
 }
 
 func (data *Data) StoreCategory(category model.Category) error {
-	categoryJSON, err := json.Marshal(category)
-	if err != nil {
-		return err
-	}
 	return data.DB.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte("Categories"))
+		if category.ID <= 0 {
+			id, err := nextStringID(b)
+			if err != nil {
+				return err
+			}
+			category.ID = id
+		}
+		categoryJSON, err := json.Marshal(category)
+		if err != nil {
+			return err
+		}
 		return b.Put([]byte(fmt.Sprintf("%d", category.ID)), categoryJSON)
 	})
 }

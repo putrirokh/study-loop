@@ -4,9 +4,11 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/putrirokh/study-loop/internal/domain"
 	"github.com/putrirokh/study-loop/model"
 	"github.com/putrirokh/study-loop/service"
 )
@@ -39,14 +41,14 @@ func (t *taskAPI) currentUserID(c *gin.Context) (int, bool) {
 	return userID, ok
 }
 
-// authorizeTaskOwner loads the task and verifies it belongs to userID.
-// Resources owned by other users are reported as not found so their
-// existence is not leaked (see ADR-0003).
-func (t *taskAPI) authorizeTaskOwner(c *gin.Context, taskID int) (int, bool) {
+// authorizeTaskOwner loads the task and verifies it belongs to the
+// session user. Resources owned by other users are reported as not
+// found so their existence is not leaked (see ADR-0003).
+func (t *taskAPI) authorizeTaskOwner(c *gin.Context, taskID int) (*model.Task, bool) {
 	userID, ok := t.currentUserID(c)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, model.ErrorResponse{Error: "unauthorized"})
-		return 0, false
+		return nil, false
 	}
 
 	existing, err := t.taskService.GetByID(taskID)
@@ -56,15 +58,15 @@ func (t *taskAPI) authorizeTaskOwner(c *gin.Context, taskID int) (int, bool) {
 		} else {
 			c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		}
-		return 0, false
+		return nil, false
 	}
 
 	if existing.UserID != userID {
 		c.JSON(http.StatusNotFound, model.ErrorResponse{Error: "task not found"})
-		return 0, false
+		return nil, false
 	}
 
-	return userID, true
+	return existing, true
 }
 
 // AddTask creates a task owned by the session user.
@@ -88,6 +90,13 @@ func (t *taskAPI) AddTask(c *gin.Context) {
 		return
 	}
 
+	status, err := domain.NormalizeStatus(newTask.Status)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+	newTask.Status = status
+
 	// The owner always comes from the session; client-supplied user_id
 	// values are ignored (see ADR-0003).
 	userID, ok := t.currentUserID(c)
@@ -97,7 +106,7 @@ func (t *taskAPI) AddTask(c *gin.Context) {
 	}
 	newTask.UserID = userID
 
-	err := t.taskService.Store(&newTask)
+	err = t.taskService.Store(&newTask)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		return
@@ -129,7 +138,8 @@ func (t *taskAPI) UpdateTask(c *gin.Context) {
 		return
 	}
 
-	if _, ok := t.authorizeTaskOwner(c, taskID); !ok {
+	existing, ok := t.authorizeTaskOwner(c, taskID)
+	if !ok {
 		return
 	}
 
@@ -139,7 +149,40 @@ func (t *taskAPI) UpdateTask(c *gin.Context) {
 		return
 	}
 
+	status, err := domain.NormalizeStatus(updatedTask.Status)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, model.ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	// Lifecycle rule: the move must be allowed by the state machine
+	// (see ADR-0006).
+	if !domain.CanTransition(existing.Status, status) {
+		c.JSON(http.StatusConflict, model.ErrorResponse{Error: domain.TransitionError(existing.Status, status).Error()})
+		return
+	}
+
+	// Optimistic locking: clients that send a version must match the
+	// current one; omitted (0) skips the check (see ADR-0006).
+	if updatedTask.Version != 0 && updatedTask.Version != existing.Version {
+		c.JSON(http.StatusConflict, model.ErrorResponse{Error: "task was modified by someone else, reload and retry"})
+		return
+	}
+
 	updatedTask.ID = taskID
+	updatedTask.UserID = existing.UserID // ownership never changes via update
+	updatedTask.Status = status
+	updatedTask.Version = existing.Version + 1
+	switch {
+	case status == domain.StatusCompleted && existing.Status != domain.StatusCompleted:
+		now := time.Now()
+		updatedTask.CompletedAt = &now
+	case existing.Status == domain.StatusCompleted && status != domain.StatusCompleted:
+		updatedTask.CompletedAt = nil
+	default:
+		updatedTask.CompletedAt = existing.CompletedAt
+	}
+
 	if err := t.taskService.Update(&updatedTask); err != nil {
 		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		return
@@ -202,17 +245,12 @@ func (t *taskAPI) GetTaskByID(c *gin.Context) {
 		return
 	}
 
-	if _, ok := t.authorizeTaskOwner(c, taskID); !ok {
+	existing, ok := t.authorizeTaskOwner(c, taskID)
+	if !ok {
 		return
 	}
 
-	task, err := t.taskService.GetByID(taskID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, task)
+	c.JSON(http.StatusOK, existing)
 }
 
 // GetTaskList lists the session user's tasks.

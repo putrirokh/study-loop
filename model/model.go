@@ -28,13 +28,16 @@ type UserRegister struct {
 }
 
 type Task struct {
-	ID         int    `gorm:"primaryKey" json:"id"`
-	Title      string `json:"title" binding:"required"`
-	Deadline   string `json:"deadline" binding:"required,datetime=2006-01-02"`
-	Priority   int    `json:"priority" binding:"min=1,max=5"`
-	Status     string `json:"status" binding:"required"`
-	CategoryID int    `json:"category_id"`
-	UserID     int    `json:"user_id"`
+	ID              int        `gorm:"primaryKey" json:"id"`
+	Title           string     `json:"title" binding:"required"`
+	Deadline        string     `json:"deadline" binding:"required,datetime=2006-01-02"`
+	Priority        int        `json:"priority" binding:"min=1,max=5"`
+	Status          string     `json:"status"` // normalized + validated by internal/domain
+	CategoryID      int        `json:"category_id"`
+	UserID          int        `json:"user_id"`
+	EstimateMinutes int        `json:"estimate_minutes"` // study time the planner schedules
+	Version         int        `json:"version"`          // bumped on every update, for conflict detection
+	CompletedAt     *time.Time `json:"completed_at,omitempty"`
 }
 
 type TaskCategory struct {

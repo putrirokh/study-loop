@@ -26,8 +26,8 @@ type Storage interface {
 	UpdateTask(id int, task model.Task) error
 	DeleteTask(id int) error
 	GetTaskByID(id int) (*model.Task, error)
-	GetTasks() ([]model.Task, error)
-	GetTaskListByCategory(categoryID int) ([]model.TaskCategory, error)
+	GetTasks(userID int) ([]model.Task, error)
+	GetTaskListByCategory(categoryID int, userID int) ([]model.TaskCategory, error)
 
 	// Categories
 	StoreCategory(category model.Category) error

@@ -171,7 +171,7 @@ func (data *Data) GetCategoryByID(id int) (*model.Category, error) {
 	return &category, nil
 }
 
-func (data *Data) GetTasks() ([]model.Task, error) {
+func (data *Data) GetTasks(userID int) ([]model.Task, error) {
 	var tasks []model.Task
 	err := data.DB.View(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte("Tasks"))
@@ -180,6 +180,9 @@ func (data *Data) GetTasks() ([]model.Task, error) {
 			if err := json.Unmarshal(v, &task); err != nil {
 				log.Println("Error unmarshaling task:", err)
 				return nil // Continue despite error
+			}
+			if task.UserID != userID {
+				return nil // only the requested user's tasks (ADR-0003)
 			}
 			tasks = append(tasks, task)
 			return nil
@@ -231,7 +234,7 @@ func (data *Data) CloseDB() error {
 	return data.DB.Close()
 }
 
-func (data *Data) GetTaskListByCategory(categoryID int) ([]model.TaskCategory, error) {
+func (data *Data) GetTaskListByCategory(categoryID int, userID int) ([]model.TaskCategory, error) {
 	var taskCategories []model.TaskCategory
 	category, err := data.GetCategoryByID(categoryID)
 	if err != nil {
@@ -249,7 +252,7 @@ func (data *Data) GetTaskListByCategory(categoryID int) ([]model.TaskCategory, e
 				log.Printf("Error unmarshaling task: %v", err)
 				return nil // Continue processing next item in case of error
 			}
-			if task.CategoryID == categoryID {
+			if task.CategoryID == categoryID && task.UserID == userID {
 				taskCategories = append(taskCategories, model.TaskCategory{
 					ID:       task.ID,
 					Title:    task.Title,

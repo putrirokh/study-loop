@@ -376,24 +376,22 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			})
 
 			When("retrieving the list of tasks from the database", func() {
-				It("should return the list of tasks without any errors", func() {
-					results, err := taskRepo.GetList()
+				It("should return only the requested user's tasks", func() {
+					// Tasks are session-scoped (ADR-0003); user 1 owns
+					// fixture tasks 1, 2 and 5.
+					results, err := taskRepo.GetList(1)
 					Expect(err).ShouldNot(HaveOccurred())
-					Expect(results).To(HaveLen(5))
-
-					Expect(results).To(Equal(insertTasks))
+					Expect(results).To(Equal([]model.Task{insertTasks[0], insertTasks[1], insertTasks[4]}))
 				})
 			})
 
 			When("retrieving the list of tasks for a specific category from the database", func() {
-				It("should return the list of tasks for the specified category without any errors", func() {
-					taskCategory, err := taskRepo.GetTaskCategory(1)
+				It("should return the requested user's tasks in the category", func() {
+					taskCategory, err := taskRepo.GetTaskCategory(1, 1)
 					Expect(err).ShouldNot(HaveOccurred())
 
 					Expect(taskCategory).To(Equal([]model.TaskCategory{
 						{ID: 1, Title: "Task 1", Category: "Category 1"},
-						{ID: 3, Title: "Task 3", Category: "Category 1"},
-						{ID: 4, Title: "Task 4", Category: "Category 1"},
 					}))
 				})
 			})
@@ -494,23 +492,21 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 			Describe("GetList", func() {
 				When("retrieving the list of tasks from the database", func() {
-					It("should return the list of tasks without any errors", func() {
-						tasks, err := taskService.GetList()
+					It("should return only the requested user's tasks", func() {
+						tasks, err := taskService.GetList(1)
 						Expect(err).ShouldNot(HaveOccurred())
-						Expect(tasks).To(Equal(insertTasks))
+						Expect(tasks).To(Equal([]model.Task{insertTasks[0], insertTasks[1], insertTasks[4]}))
 					})
 				})
 			})
 
 			Describe("GetTaskCategory", func() {
 				When("retrieving the category of a task from the database", func() {
-					It("should return the task category without any errors", func() {
-						taskCategories, err := taskService.GetTaskCategory(1)
+					It("should return the user's tasks in the category", func() {
+						taskCategories, err := taskService.GetTaskCategory(1, 1)
 						Expect(err).ShouldNot(HaveOccurred())
 						Expect(taskCategories).To(Equal([]model.TaskCategory{
 							{ID: 1, Title: "Task 1", Category: "Category 1"},
-							{ID: 3, Title: "Task 3", Category: "Category 1"},
-							{ID: 4, Title: "Task 4", Category: "Category 1"},
 						}))
 					})
 				})
@@ -846,7 +842,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 				})
 
 				When("retrieving task list", func() {
-					It("should return status code 200 and task list", func() {
+					It("should return status code 200 and the user's task list", func() {
 						r, _ := http.NewRequest("GET", "/task/list", nil)
 						w := httptest.NewRecorder()
 
@@ -856,7 +852,8 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 						var response []model.Task
 						Expect(json.Unmarshal(w.Body.Bytes(), &response)).Should(Succeed())
-						Expect(response).To(Equal(insertTasks))
+						// The session user (ID 1) owns tasks 1, 2 and 5.
+						Expect(response).To(Equal([]model.Task{insertTasks[0], insertTasks[1], insertTasks[4]}))
 					})
 				})
 			})
@@ -873,7 +870,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 				})
 
 				When("retrieving task list by category", func() {
-					It("should return status code 200 and task list", func() {
+					It("should return status code 200 and the user's task list", func() {
 						r, _ := http.NewRequest("GET", fmt.Sprintf("/task/category/%d", 1), nil)
 						w := httptest.NewRecorder()
 
@@ -885,8 +882,6 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 						Expect(json.Unmarshal(w.Body.Bytes(), &response)).Should(Succeed())
 						Expect(response).To(Equal([]model.TaskCategory{
 							{ID: 1, Title: "Task 1", Category: "Category 1"},
-							{ID: 3, Title: "Task 3", Category: "Category 1"},
-							{ID: 4, Title: "Task 4", Category: "Category 1"},
 						}))
 					})
 				})

@@ -105,13 +105,13 @@ func (p *PostgresStorage) GetTaskByID(id int) (*model.Task, error) {
 	return &task, nil
 }
 
-func (p *PostgresStorage) GetTasks() ([]model.Task, error) {
+func (p *PostgresStorage) GetTasks(userID int) ([]model.Task, error) {
 	var tasks []model.Task
-	err := p.DB.Order("id").Find(&tasks).Error
+	err := p.DB.Order("id").Find(&tasks, "user_id = ?", userID).Error
 	return tasks, err
 }
 
-func (p *PostgresStorage) GetTaskListByCategory(categoryID int) ([]model.TaskCategory, error) {
+func (p *PostgresStorage) GetTaskListByCategory(categoryID int, userID int) ([]model.TaskCategory, error) {
 	category, err := p.GetCategoryByID(categoryID)
 	if err != nil {
 		return nil, fmt.Errorf("error fetching category: %w", err)
@@ -121,8 +121,8 @@ func (p *PostgresStorage) GetTaskListByCategory(categoryID int) ([]model.TaskCat
 	err = p.DB.Raw(`
 		SELECT id, title, ? AS category
 		FROM tasks
-		WHERE category_id = ?
-		ORDER BY id`, category.Name, categoryID).Scan(&rows).Error
+		WHERE category_id = ? AND user_id = ?
+		ORDER BY id`, category.Name, categoryID, userID).Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}

@@ -10,8 +10,8 @@ type TaskRepository interface {
 	Update(task *model.Task) error
 	Delete(id int) error
 	GetByID(id int) (*model.Task, error)
-	GetList() ([]model.Task, error)
-	GetTaskCategory(id int) ([]model.TaskCategory, error)
+	GetList(userID int) ([]model.Task, error)
+	GetTaskCategory(categoryID int, userID int) ([]model.TaskCategory, error)
 }
 
 type taskRepository struct {
@@ -50,16 +50,16 @@ func (t *taskRepository) GetByID(id int) (*model.Task, error) {
 	return task, nil
 }
 
-func (t *taskRepository) GetList() ([]model.Task, error) {
-	tasks, err := t.store.GetTasks()
+func (t *taskRepository) GetList(userID int) ([]model.Task, error) {
+	tasks, err := t.store.GetTasks(userID)
 	if err != nil {
 		return nil, err
 	}
 	return tasks, nil
 }
 
-func (t *taskRepository) GetTaskCategory(id int) ([]model.TaskCategory, error) {
-	taskCategories, err := t.store.GetTaskListByCategory(id)
+func (t *taskRepository) GetTaskCategory(categoryID int, userID int) ([]model.TaskCategory, error) {
+	taskCategories, err := t.store.GetTaskListByCategory(categoryID, userID)
 	if err != nil {
 		return nil, err
 	}

@@ -158,7 +158,13 @@ func (t *taskAPI) GetTaskByID(c *gin.Context) {
 }
 
 func (t *taskAPI) GetTaskList(c *gin.Context) {
-	tasks, err := t.taskService.GetList()
+	userID, ok := t.currentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, model.ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	tasks, err := t.taskService.GetList(userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		return
@@ -174,7 +180,13 @@ func (t *taskAPI) GetTaskListByCategory(c *gin.Context) {
 		return
 	}
 
-	taskCategories, err := t.taskService.GetTaskCategory(categoryID)
+	userID, ok := t.currentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, model.ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	taskCategories, err := t.taskService.GetTaskCategory(categoryID, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		return

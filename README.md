@@ -78,17 +78,27 @@ Interactive docs: **`/swagger/index.html`**.
 | PUT | `/api/v1/task/update/:id` | ✓ | update a task (owner only) |
 | DELETE | `/api/v1/task/delete/:id` | ✓ | delete a task (owner only) |
 | GET | `/api/v1/task/list` | ✓ | the logged-in user's tasks |
+| GET | `/api/v1/task/stats` | ✓ | totals, by-status, overdue, completion rates, priorities |
 | GET | `/api/v1/task/category/:id` | ✓ | the user's tasks of one category, with its name |
+| POST | `/api/v1/task/planner/generate` | ✓ | build a study schedule (daily minutes + horizon) |
+| GET | `/api/v1/task/planner/blocks` | ✓ | the current generated study blocks |
 | POST | `/api/v1/category/add` | ✓ | create a category |
 | GET | `/api/v1/category/get/:id` | ✓ | category by ID |
 | PUT | `/api/v1/category/update/:id` | ✓ | update a category |
 | DELETE | `/api/v1/category/delete/:id` | ✓ | delete a category |
 | GET | `/api/v1/category/list` | ✓ | all categories |
+| GET | `/api/v1/activity/list` | ✓ | the user's audit trail, newest first |
 
 Errors use `{"error": "..."}`; successes use `{"message": "..."}` or the
-resource payload. Task fields: `title`, `deadline` (`YYYY-MM-DD`), `priority`
-(1–5), `status`, `category_id`. All task data is scoped to the session user
+resource payload. Task fields: `title`, `deadline` (`YYYY-MM-DD`),
+`priority` (1–5), `status`, `category_id`, `estimate_minutes`, `version`.
+All task data is scoped to the session user
 ([ADR-0003](docs/adr/0003-session-scoped-data-access.md)).
+
+Task status follows a lifecycle ([ADR-0006](docs/adr/0006-task-lifecycle-and-optimistic-locking.md)):
+`todo → in progress → completed → archived`. Illegal moves (e.g. reopening
+a completed task) answer `409 Conflict`, as does an update sent with a
+stale `version` (optimistic locking).
 
 ## Tests
 
@@ -106,8 +116,9 @@ lint on every push.
 
 - ~~**v0.3** — PostgreSQL via GORM, Docker Compose, CI, OpenAPI docs,
   graceful shutdown, full session scoping~~ ✅
-- **v0.4** — task state machine, analytics, optimistic locking, **study
-  planner** (auto-distributes study blocks before deadlines), activity log
-- **v0.5** — web UI (server-rendered Go + htmx): dashboard, planner calendar,
-  stats
+- ~~**v0.4** — task state machine, analytics, optimistic locking,
+  **study planner** (auto-distributes study blocks before deadlines),
+  activity log~~ ✅
+- **v0.5** — web UI (server-rendered Go + htmx): dashboard, planner
+  calendar, stats
 - **v0.6** — deadline-reminder worker, live updates, metrics, deployed demo

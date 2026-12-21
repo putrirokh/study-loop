@@ -5,6 +5,40 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+The product release: behavior over time — lifecycle rules, analytics,
+a study planner, conflict detection and an audit trail.
+
+### Added
+- Task lifecycle state machine (`internal/domain`): canonical statuses,
+  enforced transitions (completed tasks cannot reopen; archived is
+  terminal), free-form status normalization, `completed_at` tracking.
+  Illegal moves answer `409 Conflict` (ADR-0006).
+- Optimistic locking: updates may carry the `version` they were based
+  on; mismatched versions answer `409 Conflict` (ADR-0006).
+- `GET /api/v1/task/stats`: totals, by-status counts, overdue count,
+  7/30-day completion rates, priority distribution — computed by a
+  pure, unit-tested domain function.
+- **Study planner**: `POST /api/v1/task/planner/generate` greedily
+  schedules unfinished tasks into daily study blocks (earliest deadline
+  first, priority tiebreaker, day capacity, deadline clamping) and
+  reports unplanned tasks; `GET /api/v1/task/planner/blocks` returns
+  the stored plan. Pure algorithm with unit tests (ADR-0007).
+- Activity log: every task/category mutation appends an audit entry;
+  `GET /api/v1/activity/list` returns the user's trail, newest first
+  (`?limit` 1–200, default 50).
+
+### Fixed
+- Updating a task with a client body no longer wipes its owner.
+
+### Changed
+- `Task` gains `estimate_minutes`, `version` and `completed_at`;
+  task/category service methods take the acting user's ID for the
+  audit trail.
+
+[0.4.0]: https://github.com/putrirokh/study-loop/releases/tag/v0.4.0
+
 ## [0.3.0] - 2026-12-22
 
 Production-ready release: swappable storage, Postgres driver, Docker,

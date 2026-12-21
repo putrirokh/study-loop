@@ -1,5 +1,25 @@
 basePath: /api/v1
 definitions:
+  model.ActivityLog:
+    properties:
+      action:
+        description: created | updated | deleted
+        type: string
+      created_at:
+        type: string
+      detail:
+        description: JSON snapshot of the new state; empty for deletes
+        type: string
+      entity:
+        description: '"task" or "category"'
+        type: string
+      entity_id:
+        type: integer
+      id:
+        type: integer
+      user_id:
+        type: integer
+    type: object
   model.Category:
     properties:
       id:
@@ -14,6 +34,43 @@ definitions:
       error:
         type: string
     type: object
+  model.PlannerRequest:
+    properties:
+      daily_minutes:
+        description: study capacity per day
+        type: integer
+      days:
+        description: horizon length, default 14
+        type: integer
+      start_date:
+        description: optional YYYY-MM-DD, default today
+        type: string
+    type: object
+  model.PlannerResponse:
+    properties:
+      blocks:
+        items:
+          $ref: '#/definitions/model.StudyBlock'
+        type: array
+      unplanned_task_ids:
+        items:
+          type: integer
+        type: array
+    type: object
+  model.StudyBlock:
+    properties:
+      date:
+        description: YYYY-MM-DD
+        type: string
+      id:
+        type: integer
+      minutes:
+        type: integer
+      task_id:
+        type: integer
+      user_id:
+        type: integer
+    type: object
   model.SuccessResponse:
     properties:
       message:
@@ -23,8 +80,13 @@ definitions:
     properties:
       category_id:
         type: integer
+      completed_at:
+        type: string
       deadline:
         type: string
+      estimate_minutes:
+        description: study time the planner schedules
+        type: integer
       id:
         type: integer
       priority:
@@ -32,14 +94,17 @@ definitions:
         minimum: 1
         type: integer
       status:
+        description: normalized + validated by internal/domain
         type: string
       title:
         type: string
       user_id:
         type: integer
+      version:
+        description: bumped on every update, for conflict detection
+        type: integer
     required:
     - deadline
-    - status
     - title
     type: object
   model.TaskCategory:
@@ -50,6 +115,25 @@ definitions:
         type: integer
       title:
         type: string
+    type: object
+  model.TaskStats:
+    properties:
+      by_status:
+        additionalProperties:
+          type: integer
+        type: object
+      completion_rate_7d:
+        type: number
+      completion_rate_30d:
+        type: number
+      overdue:
+        type: integer
+      priority_distribution:
+        additionalProperties:
+          type: integer
+        type: object
+      total_tasks:
+        type: integer
     type: object
   model.UserLogin:
     properties:
@@ -100,6 +184,37 @@ info:
   title: StudyLoop API
   version: 0.3.0
 paths:
+  /activity/list:
+    get:
+      description: Returns the authenticated user's recent activity entries (created/updated/deleted
+        on tasks and categories), newest first.
+      parameters:
+      - description: maximum entries (1-200, default 50)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.ActivityLog'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - session_token: []
+      summary: Activity log
+      tags:
+      - activity
   /category/add:
     post:
       consumes:
@@ -419,7 +534,36 @@ paths:
       - tasks
   /task/list:
     get:
-      description: Returns the authenticated user's tasks, ordered by ID.
+      description: |-
+        Returns the authenticated user's tasks, ordered by ID.
+        Totals, by-status counts, overdue count, 7/30-day completion rates and priority distribution for the authenticated user.
+      produces:
+      - application/json
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.TaskStats'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - session_token: []
+      - session_token: []
+      summary: Task statistics
+      tags:
+      - tasks
+      - tasks
+  /task/planner/blocks:
+    get:
+      description: Returns the user's most recently generated study blocks, in day
+        order.
       produces:
       - application/json
       responses:
@@ -427,7 +571,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/model.Task'
+              $ref: '#/definitions/model.StudyBlock'
             type: array
         "401":
           description: Unauthorized
@@ -439,8 +583,75 @@ paths:
             $ref: '#/definitions/model.ErrorResponse'
       security:
       - session_token: []
-      summary: List own tasks
+      summary: List study blocks
       tags:
+      - planner
+  /task/planner/generate:
+    post:
+      consumes:
+      - application/json
+      description: 'Greedily schedules unfinished tasks into daily study blocks: earliest
+        deadline first, higher priority as tiebreaker, never past a deadline, never
+        overbooking a day. Replaces the previous plan and reports tasks that could
+        not fit.'
+      parameters:
+      - description: capacity and horizon
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.PlannerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlannerResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - session_token: []
+      summary: Generate study plan
+      tags:
+      - planner
+  /task/stats:
+    get:
+      description: |-
+        Returns the authenticated user's tasks, ordered by ID.
+        Totals, by-status counts, overdue count, 7/30-day completion rates and priority distribution for the authenticated user.
+      produces:
+      - application/json
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.TaskStats'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - session_token: []
+      - session_token: []
+      summary: Task statistics
+      tags:
+      - tasks
       - tasks
   /task/update/{id}:
     put:

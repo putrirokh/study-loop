@@ -15,6 +15,54 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/activity/list": {
+            "get": {
+                "security": [
+                    {
+                        "session_token": []
+                    }
+                ],
+                "description": "Returns the authenticated user's recent activity entries (created/updated/deleted on tasks and categories), newest first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "activity"
+                ],
+                "summary": "Activity log",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "maximum entries (1-200, default 50)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.ActivityLog"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/category/add": {
             "post": {
                 "security": [
@@ -513,24 +561,165 @@ const docTemplate = `{
                 "security": [
                     {
                         "session_token": []
+                    },
+                    {
+                        "session_token": []
                     }
                 ],
-                "description": "Returns the authenticated user's tasks, ordered by ID.",
+                "description": "Returns the authenticated user's tasks, ordered by ID.\nTotals, by-status counts, overdue count, 7/30-day completion rates and priority distribution for the authenticated user.",
+                "produces": [
+                    "application/json",
+                    "application/json"
+                ],
+                "tags": [
+                    "tasks",
+                    "tasks"
+                ],
+                "summary": "Task statistics",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.TaskStats"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/task/planner/blocks": {
+            "get": {
+                "security": [
+                    {
+                        "session_token": []
+                    }
+                ],
+                "description": "Returns the user's most recently generated study blocks, in day order.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "tasks"
+                    "planner"
                 ],
-                "summary": "List own tasks",
+                "summary": "List study blocks",
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.Task"
+                                "$ref": "#/definitions/model.StudyBlock"
                             }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/task/planner/generate": {
+            "post": {
+                "security": [
+                    {
+                        "session_token": []
+                    }
+                ],
+                "description": "Greedily schedules unfinished tasks into daily study blocks: earliest deadline first, higher priority as tiebreaker, never past a deadline, never overbooking a day. Replaces the previous plan and reports tasks that could not fit.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "planner"
+                ],
+                "summary": "Generate study plan",
+                "parameters": [
+                    {
+                        "description": "capacity and horizon",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.PlannerRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.PlannerResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/task/stats": {
+            "get": {
+                "security": [
+                    {
+                        "session_token": []
+                    },
+                    {
+                        "session_token": []
+                    }
+                ],
+                "description": "Returns the authenticated user's tasks, ordered by ID.\nTotals, by-status counts, overdue count, 7/30-day completion rates and priority distribution for the authenticated user.",
+                "produces": [
+                    "application/json",
+                    "application/json"
+                ],
+                "tags": [
+                    "tasks",
+                    "tasks"
+                ],
+                "summary": "Task statistics",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.TaskStats"
                         }
                     },
                     "401": {
@@ -752,6 +941,35 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "model.ActivityLog": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "description": "created | updated | deleted",
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "detail": {
+                    "description": "JSON snapshot of the new state; empty for deletes",
+                    "type": "string"
+                },
+                "entity": {
+                    "description": "\"task\" or \"category\"",
+                    "type": "string"
+                },
+                "entity_id": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.Category": {
             "type": "object",
             "required": [
@@ -774,6 +992,61 @@ const docTemplate = `{
                 }
             }
         },
+        "model.PlannerRequest": {
+            "type": "object",
+            "properties": {
+                "daily_minutes": {
+                    "description": "study capacity per day",
+                    "type": "integer"
+                },
+                "days": {
+                    "description": "horizon length, default 14",
+                    "type": "integer"
+                },
+                "start_date": {
+                    "description": "optional YYYY-MM-DD, default today",
+                    "type": "string"
+                }
+            }
+        },
+        "model.PlannerResponse": {
+            "type": "object",
+            "properties": {
+                "blocks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.StudyBlock"
+                    }
+                },
+                "unplanned_task_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "model.StudyBlock": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "description": "YYYY-MM-DD",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "minutes": {
+                    "type": "integer"
+                },
+                "task_id": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.SuccessResponse": {
             "type": "object",
             "properties": {
@@ -786,15 +1059,21 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "deadline",
-                "status",
                 "title"
             ],
             "properties": {
                 "category_id": {
                     "type": "integer"
                 },
+                "completed_at": {
+                    "type": "string"
+                },
                 "deadline": {
                     "type": "string"
+                },
+                "estimate_minutes": {
+                    "description": "study time the planner schedules",
+                    "type": "integer"
                 },
                 "id": {
                     "type": "integer"
@@ -805,12 +1084,17 @@ const docTemplate = `{
                     "minimum": 1
                 },
                 "status": {
+                    "description": "normalized + validated by internal/domain",
                     "type": "string"
                 },
                 "title": {
                     "type": "string"
                 },
                 "user_id": {
+                    "type": "integer"
+                },
+                "version": {
+                    "description": "bumped on every update, for conflict detection",
                     "type": "integer"
                 }
             }
@@ -826,6 +1110,35 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                }
+            }
+        },
+        "model.TaskStats": {
+            "type": "object",
+            "properties": {
+                "by_status": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "completion_rate_30d": {
+                    "type": "number"
+                },
+                "completion_rate_7d": {
+                    "type": "number"
+                },
+                "overdue": {
+                    "type": "integer"
+                },
+                "priority_distribution": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "total_tasks": {
+                    "type": "integer"
                 }
             }
         },

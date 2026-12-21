@@ -26,6 +26,18 @@ func NewUserAPI(userService service.UserService, cookieDomain string, cookieSecu
 	return &userAPI{userService, cookieDomain, cookieSecure}
 }
 
+// Register creates a new account.
+//
+// @Summary      Register
+// @Description  Creates an account; the password is stored bcrypt-hashed.
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @Param        body body model.UserRegister true "registration data"
+// @Success      201 {object} model.SuccessResponse
+// @Failure      400 {object} model.ErrorResponse
+// @Failure      409 {object} model.ErrorResponse
+// @Router       /user/register [post]
 func (u *userAPI) Register(c *gin.Context) {
 	var user model.UserRegister
 
@@ -58,6 +70,18 @@ func (u *userAPI) Register(c *gin.Context) {
 	c.JSON(http.StatusCreated, model.NewSuccessResponse("register success"))
 }
 
+// Login authenticates a user and sets the session cookie.
+//
+// @Summary      Login
+// @Description  Verifies credentials (bcrypt) and sets an httpOnly session_token cookie with a 24h JWT.
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @Param        body body model.UserLogin true "credentials"
+// @Success      200 {object} model.SuccessResponse
+// @Failure      400 {object} model.ErrorResponse
+// @Failure      401 {object} model.ErrorResponse
+// @Router       /user/login [post]
 func (u *userAPI) Login(c *gin.Context) {
 	var userLogin model.UserLogin
 
@@ -92,6 +116,17 @@ func (u *userAPI) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "login success"})
 }
 
+// GetUserTaskCategory lists the logged-in user's tasks with categories.
+//
+// @Summary      Own tasks with categories
+// @Description  Returns the authenticated user's tasks joined with their category names.
+// @Tags         users
+// @Produce      json
+// @Security     session_token
+// @Success      200 {array} model.UserTaskCategory
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /user/tasks [get]
 func (u *userAPI) GetUserTaskCategory(c *gin.Context) {
 	// The auth middleware guarantees the "id" claim on this route; the
 	// listing is scoped to the logged-in user (see ADR-0003).

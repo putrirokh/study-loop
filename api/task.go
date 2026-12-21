@@ -67,6 +67,20 @@ func (t *taskAPI) authorizeTaskOwner(c *gin.Context, taskID int) (int, bool) {
 	return userID, true
 }
 
+// AddTask creates a task owned by the session user.
+//
+// @Summary      Add task
+// @Description  Creates a task; the owner always comes from the session, client user_id is ignored.
+// @Tags         tasks
+// @Accept       json
+// @Produce      json
+// @Security     session_token
+// @Param        body body model.Task true "task data"
+// @Success      200 {object} model.SuccessResponse
+// @Failure      400 {object} model.ErrorResponse
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /task/add [post]
 func (t *taskAPI) AddTask(c *gin.Context) {
 	var newTask model.Task
 	if err := c.ShouldBindJSON(&newTask); err != nil {
@@ -92,6 +106,22 @@ func (t *taskAPI) AddTask(c *gin.Context) {
 	c.JSON(http.StatusOK, model.SuccessResponse{Message: "add task success"})
 }
 
+// UpdateTask updates the session user's task.
+//
+// @Summary      Update task
+// @Description  Updates a task owned by the authenticated user; other users' tasks answer 404.
+// @Tags         tasks
+// @Accept       json
+// @Produce      json
+// @Security     session_token
+// @Param        id   path int        true "task ID"
+// @Param        body body model.Task true "new task data"
+// @Success      200 {object} model.SuccessResponse
+// @Failure      400 {object} model.ErrorResponse
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      404 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /task/update/{id} [put]
 func (t *taskAPI) UpdateTask(c *gin.Context) {
 	taskID, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
@@ -118,6 +148,20 @@ func (t *taskAPI) UpdateTask(c *gin.Context) {
 	c.JSON(http.StatusOK, model.SuccessResponse{Message: "update task success"})
 }
 
+// DeleteTask deletes the session user's task.
+//
+// @Summary      Delete task
+// @Description  Deletes a task owned by the authenticated user; other users' tasks answer 404.
+// @Tags         tasks
+// @Produce      json
+// @Security     session_token
+// @Param        id path int true "task ID"
+// @Success      200 {object} model.SuccessResponse
+// @Failure      400 {object} model.ErrorResponse
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      404 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /task/delete/{id} [delete]
 func (t *taskAPI) DeleteTask(c *gin.Context) {
 	taskID, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
@@ -137,6 +181,20 @@ func (t *taskAPI) DeleteTask(c *gin.Context) {
 	c.JSON(http.StatusOK, model.SuccessResponse{Message: "delete task success"})
 }
 
+// GetTaskByID returns one of the session user's tasks.
+//
+// @Summary      Get task by ID
+// @Description  Returns the task when owned by the authenticated user; otherwise 404.
+// @Tags         tasks
+// @Produce      json
+// @Security     session_token
+// @Param        id path int true "task ID"
+// @Success      200 {object} model.Task
+// @Failure      400 {object} model.ErrorResponse
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      404 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /task/get/{id} [get]
 func (t *taskAPI) GetTaskByID(c *gin.Context) {
 	taskID, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
@@ -157,6 +215,17 @@ func (t *taskAPI) GetTaskByID(c *gin.Context) {
 	c.JSON(http.StatusOK, task)
 }
 
+// GetTaskList lists the session user's tasks.
+//
+// @Summary      List own tasks
+// @Description  Returns the authenticated user's tasks, ordered by ID.
+// @Tags         tasks
+// @Produce      json
+// @Security     session_token
+// @Success      200 {array} model.Task
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /task/list [get]
 func (t *taskAPI) GetTaskList(c *gin.Context) {
 	userID, ok := t.currentUserID(c)
 	if !ok {
@@ -173,6 +242,19 @@ func (t *taskAPI) GetTaskList(c *gin.Context) {
 	c.JSON(http.StatusOK, tasks)
 }
 
+// GetTaskListByCategory lists the session user's tasks in one category.
+//
+// @Summary      Tasks by category
+// @Description  Returns the authenticated user's tasks of a category, with the category name.
+// @Tags         tasks
+// @Produce      json
+// @Security     session_token
+// @Param        id path int true "category ID"
+// @Success      200 {array} model.TaskCategory
+// @Failure      400 {object} model.ErrorResponse
+// @Failure      401 {object} model.ErrorResponse
+// @Failure      500 {object} model.ErrorResponse
+// @Router       /task/category/{id} [get]
 func (t *taskAPI) GetTaskListByCategory(c *gin.Context) {
 	categoryID, err := strconv.Atoi(c.Param("id"))
 	if err != nil {

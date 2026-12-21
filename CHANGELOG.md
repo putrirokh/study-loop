@@ -3,6 +3,41 @@
 All notable changes to StudyLoop are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+## [0.3.0] - 2026-12-22
+
+Production-ready release: swappable storage, Postgres driver, Docker,
+CI, configuration, and full session scoping.
+
+### Added
+- `db.Storage` interface; repositories depend on the contract, not a
+  concrete driver (ADR-0004).
+- PostgreSQL driver via GORM with startup AutoMigrate, selected by
+  `DB_DRIVER=postgres`; bbolt remains the zero-dependency default.
+- Environment configuration (`PORT`, `JWT_SECRET`, `DB_DRIVER`,
+  `DATABASE_URL`, `FILE_DB_PATH`, `COOKIE_DOMAIN`, `COOKIE_SECURE`)
+  with development defaults (ADR-0005).
+- Graceful shutdown: SIGINT/SIGTERM drains in-flight requests and
+  closes storage.
+- Structured request logging via `log/slog`.
+- Dockerfile (static, non-root), docker-compose (postgres 16 +
+  MailHog, health-gated startup), Makefile, `.env.example`.
+- GitHub Actions CI: gofmt check, vet, build, tests, golangci-lint.
+- OpenAPI docs: swaggo annotations on every endpoint, interactive UI
+  at `/swagger/index.html`.
+- API versioning: all routes under `/api/v1`.
+
+### Security
+- `GET /task/list` and `GET /task/category/:id` now return only the
+  session user's tasks, completing the scope of ADR-0003.
+
+### Changed
+- `db.ErrRecordNotFound` is the shared missing-record sentinel; both
+  drivers return it.
+
+[0.3.0]: https://github.com/putrirokh/study-loop/releases/tag/v0.3.0
+
 ## [0.2.0] - 2026-12-21
 
 Hardening release: security fixes, API completion, and a fully green

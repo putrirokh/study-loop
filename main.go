@@ -1,7 +1,14 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -28,14 +35,6 @@ func main() {
 	gin.SetMode(gin.ReleaseMode)
 
 	router := gin.New()
-	router.Use(gin.LoggerWithFormatter(func(param gin.LogFormatterParams) string {
-		return fmt.Sprintf("[%s] \"%s %s %s\"\n",
-			param.TimeStamp.Format(time.RFC822),
-			param.Method,
-			param.Path,
-			param.ErrorMessage,
-		)
-	}))
 	router.Use(gin.Recovery())
 
 	// Select the storage driver by configuration (see ADR-0004).
@@ -56,9 +55,48 @@ func main() {
 
 	router = RunServer(router, store, cfg)
 
-	fmt.Printf("Server is running on port %s\n", cfg.Port)
-	if err := router.Run(":" + cfg.Port); err != nil {
-		panic(err)
+	srv := &http.Server{
+		Addr:    ":" + cfg.Port,
+		Handler: router,
+	}
+
+	go func() {
+		fmt.Printf("Server is running on port %s\n", cfg.Port)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			panic(err)
+		}
+	}()
+
+	// Wait for an interrupt, then drain in-flight requests and release
+	// the storage before exiting.
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	<-quit
+	slog.Info("shutting down")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		slog.Error("graceful shutdown failed", "error", err)
+	}
+	if err := store.CloseDB(); err != nil {
+		slog.Error("closing storage failed", "error", err)
+	}
+}
+
+// requestLogger emits one structured log line per request, replacing the
+// custom Gin formatter.
+func requestLogger() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		start := time.Now()
+		ctx.Next()
+		slog.Info("http request",
+			"method", ctx.Request.Method,
+			"path", ctx.Request.URL.Path,
+			"status", ctx.Writer.Status(),
+			"duration_ms", time.Since(start).Milliseconds(),
+			"errors", ctx.Errors.String(),
+		)
 	}
 }
 
@@ -70,6 +108,8 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 		cfg = config.Defaults()
 	}
 	model.JwtKey = []byte(cfg.JwtSecret)
+
+	gin.Use(requestLogger())
 
 	userRepo := repo.NewUserRepo(store)
 	categoryRepo := repo.NewCategoryRepo(store)

@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: studyloop
+      POSTGRES_PASSWORD: studyloop
+      POSTGRES_DB: studyloop
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studyloop -d studyloop"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build: .
+    environment:
+      PORT: "8080"
+      DB_DRIVER: postgres
+      DATABASE_URL: postgres://studyloop:studyloop@db:5432/studyloop?sslmode=disable
+      JWT_SECRET: change-me-in-production
+      COOKIE_DOMAIN: localhost
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports:
+      - "1025:1025" # SMTP, used by the reminder worker (v0.6)
+      - "8025:8025" # web UI
+
+volumes:
+  pgdata:

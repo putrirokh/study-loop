@@ -1,8 +1,8 @@
 package service
 
 import (
-	"a21hc3NpZ25tZW50/model"
-	repo "a21hc3NpZ25tZW50/repository"
+	"github.com/putrirokh/studyloop/model"
+	repo "github.com/putrirokh/studyloop/repository"
 	"errors"
 	"time"
 	"github.com/golang-jwt/jwt"

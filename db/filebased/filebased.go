@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"a21hc3NpZ25tZW50/model"
+	"github.com/putrirokh/studyloop/model"
 
 	"go.etcd.io/bbolt"
 )

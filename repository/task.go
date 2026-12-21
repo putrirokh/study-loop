@@ -1,8 +1,8 @@
 package repository
 
 import (
-	"a21hc3NpZ25tZW50/db/filebased"
-	"a21hc3NpZ25tZW50/model"
+	"github.com/putrirokh/studyloop/db/filebased"
+	"github.com/putrirokh/studyloop/model"
 )
 
 type TaskRepository interface {

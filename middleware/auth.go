@@ -1,7 +1,7 @@
 package middleware
 
 import (
-    "a21hc3NpZ25tZW50/model"
+    "github.com/putrirokh/studyloop/model"
     "net/http"
 
     "github.com/gin-gonic/gin"

@@ -1,0 +1,13 @@
+# Local development database (bbolt)
+file.db
+file.db.lock
+
+# Environment / secrets
+.env
+
+# Build output
+dist/
+*.exe
+
+# Test artifacts
+*.out

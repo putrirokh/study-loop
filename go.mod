@@ -1,4 +1,4 @@
-module a21hc3NpZ25tZW50
+module github.com/putrirokh/studyloop
 
 go 1.18
 

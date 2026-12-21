@@ -1,12 +1,12 @@
 package main_test
 
 import (
-	main "a21hc3NpZ25tZW50"
-	"a21hc3NpZ25tZW50/db/filebased"
-	"a21hc3NpZ25tZW50/middleware"
-	"a21hc3NpZ25tZW50/model"
-	repo "a21hc3NpZ25tZW50/repository"
-	"a21hc3NpZ25tZW50/service"
+	main "github.com/putrirokh/studyloop"
+	"github.com/putrirokh/studyloop/db/filebased"
+	"github.com/putrirokh/studyloop/middleware"
+	"github.com/putrirokh/studyloop/model"
+	repo "github.com/putrirokh/studyloop/repository"
+	"github.com/putrirokh/studyloop/service"
 	"bytes"
 	"encoding/json"
 	"fmt"

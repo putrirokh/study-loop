@@ -1,8 +1,8 @@
 package api
 
 import (
-    "a21hc3NpZ25tZW50/model"
-    "a21hc3NpZ25tZW50/service"
+    "github.com/putrirokh/studyloop/model"
+    "github.com/putrirokh/studyloop/service"
     "net/http"
 
     "github.com/gin-gonic/gin"

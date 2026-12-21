@@ -18,6 +18,7 @@ import (
 	"github.com/golang-jwt/jwt"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func SetCookie(mux *gin.Engine) *http.Cookie {
@@ -102,6 +103,16 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 				ID:       1,
 				Fullname: "test",
 				Email:    "test@mail.com",
+				Task:     "Task 1",
+				Deadline: "2023-05-30",
+				Priority: 2,
+				Status:   "In Progress",
+				Category: "Category 1",
+			},
+			{
+				ID:       1,
+				Fullname: "test",
+				Email:    "test@mail.com",
 				Task:     "Task 2",
 				Deadline: "2023-06-01",
 				Priority: 1,
@@ -142,7 +153,9 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 				Priority:   2,
 				Status:     "In Progress",
 				CategoryID: 1,
-				UserID:     2,
+				// Owned by the registered test user so API ownership checks
+				// pass when operating on it with that user's session.
+				UserID: 1,
 			},
 			{
 				ID:         2,
@@ -271,13 +284,15 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 					Expect(err).ShouldNot(HaveOccurred())
 					Expect(resUser.Fullname).To(Equal(expectUser.Fullname))
 					Expect(resUser.Email).To(Equal(expectUser.Email))
-					Expect(resUser.Password).To(Equal(expectUser.Password))
+					// Passwords are bcrypt-hashed at rest (ADR-0002); verify
+					// the stored hash corresponds to the registration password.
+					Expect(bcrypt.CompareHashAndPassword([]byte(resUser.Password), []byte(expectUser.Password))).To(Succeed())
 				})
 			})
 
 			When("retrieving user task categories from user repository", func() {
 				It("should return the expected user task categories", func() {
-					resUserTask, err := userRepo.GetUserTaskCategory()
+					resUserTask, err := userRepo.GetUserTaskCategory(1)
 					Expect(err).ShouldNot(HaveOccurred())
 					Expect(resUserTask).To(Equal(expectedUserTask))
 				})
@@ -404,7 +419,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			Describe("GetUserTaskCategory", func() {
 				When("retrieving user task categories from user repository", func() {
 					It("should return the expected user task categories", func() {
-						resUserTask, err := userService.GetUserTaskCategory()
+						resUserTask, err := userService.GetUserTaskCategory(1)
 						Expect(err).ShouldNot(HaveOccurred())
 						Expect(resUserTask).To(Equal(expectedUserTask))
 					})

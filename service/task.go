@@ -1,9 +1,16 @@
 package service
 
 import (
+	"errors"
+
+	"github.com/putrirokh/studyloop/db/filebased"
 	"github.com/putrirokh/studyloop/model"
 	repo "github.com/putrirokh/studyloop/repository"
 )
+
+// ErrTaskNotFound is returned when a task ID does not exist. Handlers map
+// it to 404 instead of leaking storage details.
+var ErrTaskNotFound = errors.New("task not found")
 
 type TaskService interface {
 	Store(task *model.Task) error
@@ -46,12 +53,15 @@ func (s *taskService) Delete(id int) error {
 		return err
 	}
 
-	return nil // TODO: replace this
+	return nil
 }
 
 func (s *taskService) GetByID(id int) (*model.Task, error) {
 	task, err := s.taskRepository.GetByID(id)
 	if err != nil {
+		if errors.Is(err, filebased.ErrRecordNotFound) {
+			return nil, ErrTaskNotFound
+		}
 		return nil, err
 	}
 
@@ -64,7 +74,7 @@ func (s *taskService) GetList() ([]model.Task, error) {
 		return nil, err
 	}
 
-	return tasks, nil // TODO: replace this
+	return tasks, nil
 }
 
 func (s *taskService) GetTaskCategory(id int) ([]model.TaskCategory, error) {
@@ -73,5 +83,5 @@ func (s *taskService) GetTaskCategory(id int) ([]model.TaskCategory, error) {
 		return nil, err
 	}
 
-	return task, nil // TODO: replace this
+	return task, nil
 }

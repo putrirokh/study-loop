@@ -8,7 +8,7 @@ import (
 type UserRepository interface {
 	GetUserByEmail(email string) (model.User, error)
 	CreateUser(user model.User) (model.User, error)
-	GetUserTaskCategory() ([]model.UserTaskCategory, error)
+	GetUserTaskCategory(userID int) ([]model.UserTaskCategory, error)
 }
 
 type userRepository struct {
@@ -38,8 +38,8 @@ func (r *userRepository) CreateUser(user model.User) (model.User, error) {
 	return createdUser, nil
 }
 
-func (r *userRepository) GetUserTaskCategory() ([]model.UserTaskCategory, error) {
-	userTaskCategories, err := r.filebasedDb.GetUserTaskCategory()
+func (r *userRepository) GetUserTaskCategory(userID int) ([]model.UserTaskCategory, error) {
+	userTaskCategories, err := r.filebasedDb.GetUserTaskCategory(userID)
 	if err != nil {
 		return nil, err
 	}

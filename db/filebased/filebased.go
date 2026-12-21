@@ -3,6 +3,7 @@ package filebased
 import (
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -11,6 +12,9 @@ import (
 
 	"go.etcd.io/bbolt"
 )
+
+// ErrRecordNotFound is returned when a key is absent from its bucket.
+var ErrRecordNotFound = errors.New("record not found")
 
 type Data struct {
 	DB *bbolt.DB
@@ -94,7 +98,7 @@ func (data *Data) GetTaskByID(id int) (*model.Task, error) {
 		b := tx.Bucket([]byte("Tasks"))
 		v := b.Get([]byte(fmt.Sprintf("%d", id)))
 		if v == nil {
-			return fmt.Errorf("record not found")
+			return ErrRecordNotFound
 		}
 		return json.Unmarshal(v, &task)
 	})
@@ -110,7 +114,7 @@ func (data *Data) GetCategoryByID(id int) (*model.Category, error) {
 		b := tx.Bucket([]byte("Categories"))
 		v := b.Get([]byte(fmt.Sprintf("%d", id)))
 		if v == nil {
-			return fmt.Errorf("record not found")
+			return ErrRecordNotFound
 		}
 		return json.Unmarshal(v, &category)
 	})
@@ -304,7 +308,7 @@ func btoi(b []byte) int {
 	return int(binary.BigEndian.Uint64(b))
 }
 
-func (data *Data) GetUserTaskCategory() ([]model.UserTaskCategory, error) {
+func (data *Data) GetUserTaskCategory(userID int) ([]model.UserTaskCategory, error) {
 	var results []model.UserTaskCategory
 
 	err := data.DB.View(func(tx *bbolt.Tx) error {
@@ -320,6 +324,11 @@ func (data *Data) GetUserTaskCategory() ([]model.UserTaskCategory, error) {
 			var user model.User
 			if err := json.Unmarshal(userValue, &user); err != nil {
 				return err // skip badly formatted user records
+			}
+
+			if user.ID != userID {
+				// Only the requested user's rows are returned (see ADR-0003).
+				return nil
 			}
 
 			// Now fetch tasks for the user

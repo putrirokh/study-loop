@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt"
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/putrirokh/studyloop/model"
 	repo "github.com/putrirokh/studyloop/repository"
@@ -18,7 +19,7 @@ var (
 type UserService interface {
 	Register(user *model.User) (model.User, error)
 	Login(user *model.User) (token string, err error)
-	GetUserTaskCategory() ([]model.UserTaskCategory, error)
+	GetUserTaskCategory(userID int) ([]model.UserTaskCategory, error)
 }
 
 type userService struct {
@@ -39,6 +40,13 @@ func (s *userService) Register(user *model.User) (model.User, error) {
 		return *user, ErrEmailExists
 	}
 
+	// Only the bcrypt hash is persisted; the plaintext never reaches the
+	// database (see ADR-0002).
+	hashed, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return *user, err
+	}
+	user.Password = string(hashed)
 	user.CreatedAt = time.Now()
 
 	newUser, err := s.userRepo.CreateUser(*user)
@@ -55,7 +63,9 @@ func (s *userService) Login(user *model.User) (token string, err error) {
 		return "", err
 	}
 
-	if dbUser.Email == "" || dbUser.Password != user.Password {
+	// A missing user and a bad password are indistinguishable by design.
+	if dbUser.Email == "" ||
+		bcrypt.CompareHashAndPassword([]byte(dbUser.Password), []byte(user.Password)) != nil {
 		return "", ErrInvalidCredentials
 	}
 
@@ -78,8 +88,8 @@ func (s *userService) Login(user *model.User) (token string, err error) {
 	return tokenString, nil
 }
 
-func (s *userService) GetUserTaskCategory() ([]model.UserTaskCategory, error) {
-	userTaskCategories, err := s.userRepo.GetUserTaskCategory()
+func (s *userService) GetUserTaskCategory(userID int) ([]model.UserTaskCategory, error) {
+	userTaskCategories, err := s.userRepo.GetUserTaskCategory(userID)
 	if err != nil {
 		return nil, err
 	}

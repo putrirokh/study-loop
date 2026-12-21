@@ -91,8 +91,12 @@ func (u *userAPI) Login(c *gin.Context) {
 }
 
 func (u *userAPI) GetUserTaskCategory(c *gin.Context) {
+	// The auth middleware guarantees the "id" claim on this route; the
+	// listing is scoped to the logged-in user (see ADR-0003).
+	userID, _ := c.Get("id")
+
 	// Call userService to get user task categories
-	taskCategories, err := u.userService.GetUserTaskCategory()
+	taskCategories, err := u.userService.GetUserTaskCategory(userID.(int))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, model.NewErrorResponse(err.Error()))
 		return

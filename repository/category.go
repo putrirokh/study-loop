@@ -1,7 +1,7 @@
 package repository
 
 import (
-	"github.com/putrirokh/study-loop/db/filebased"
+	"github.com/putrirokh/study-loop/db"
 	"github.com/putrirokh/study-loop/model"
 )
 
@@ -14,19 +14,19 @@ type CategoryRepository interface {
 }
 
 type categoryRepository struct {
-	filebasedDb *filebased.Data
+	store db.Storage
 }
 
-func NewCategoryRepo(filebasedDb *filebased.Data) *categoryRepository {
-	return &categoryRepository{filebasedDb}
+func NewCategoryRepo(store db.Storage) *categoryRepository {
+	return &categoryRepository{store}
 }
 
 func (c *categoryRepository) Store(Category *model.Category) error {
-	return c.filebasedDb.StoreCategory(*Category)
+	return c.store.StoreCategory(*Category)
 }
 
 func (c *categoryRepository) Update(id int, category model.Category) error {
-	err := c.filebasedDb.UpdateCategory(id, category)
+	err := c.store.UpdateCategory(id, category)
 	if err != nil {
 		return err
 	}
@@ -34,7 +34,7 @@ func (c *categoryRepository) Update(id int, category model.Category) error {
 }
 
 func (c *categoryRepository) Delete(id int) error {
-	err := c.filebasedDb.DeleteCategory(id)
+	err := c.store.DeleteCategory(id)
 	if err != nil {
 		return err
 	}
@@ -42,13 +42,13 @@ func (c *categoryRepository) Delete(id int) error {
 }
 
 func (c *categoryRepository) GetByID(id int) (*model.Category, error) {
-	category, err := c.filebasedDb.GetCategoryByID(id)
+	category, err := c.store.GetCategoryByID(id)
 
 	return category, err
 }
 
 func (c *categoryRepository) GetList() ([]model.Category, error) {
-	categories, err := c.filebasedDb.GetCategories()
+	categories, err := c.store.GetCategories()
 	if err != nil {
 		return nil, err
 	}

@@ -1,7 +1,7 @@
 package repository
 
 import (
-	"github.com/putrirokh/study-loop/db/filebased"
+	"github.com/putrirokh/study-loop/db"
 	"github.com/putrirokh/study-loop/model"
 )
 
@@ -15,21 +15,19 @@ type TaskRepository interface {
 }
 
 type taskRepository struct {
-	filebased *filebased.Data
+	store db.Storage
 }
 
-func NewTaskRepo(filebasedDb *filebased.Data) *taskRepository {
-	return &taskRepository{
-		filebased: filebasedDb,
-	}
+func NewTaskRepo(store db.Storage) *taskRepository {
+	return &taskRepository{store}
 }
 
 func (t *taskRepository) Store(task *model.Task) error {
-	return t.filebased.StoreTask(*task)
+	return t.store.StoreTask(*task)
 }
 
 func (t *taskRepository) Update(task *model.Task) error {
-	err := t.filebased.UpdateTask(task.ID, *task)
+	err := t.store.UpdateTask(task.ID, *task)
 	if err != nil {
 		return err
 	}
@@ -37,7 +35,7 @@ func (t *taskRepository) Update(task *model.Task) error {
 }
 
 func (t *taskRepository) Delete(id int) error {
-	err := t.filebased.DeleteTask(id)
+	err := t.store.DeleteTask(id)
 	if err != nil {
 		return err
 	}
@@ -45,7 +43,7 @@ func (t *taskRepository) Delete(id int) error {
 }
 
 func (t *taskRepository) GetByID(id int) (*model.Task, error) {
-	task, err := t.filebased.GetTaskByID(id)
+	task, err := t.store.GetTaskByID(id)
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +51,7 @@ func (t *taskRepository) GetByID(id int) (*model.Task, error) {
 }
 
 func (t *taskRepository) GetList() ([]model.Task, error) {
-	tasks, err := t.filebased.GetTasks()
+	tasks, err := t.store.GetTasks()
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +59,7 @@ func (t *taskRepository) GetList() ([]model.Task, error) {
 }
 
 func (t *taskRepository) GetTaskCategory(id int) ([]model.TaskCategory, error) {
-	taskCategories, err := t.filebased.GetTaskListByCategory(id)
+	taskCategories, err := t.store.GetTaskListByCategory(id)
 	if err != nil {
 		return nil, err
 	}

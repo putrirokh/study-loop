@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/putrirokh/study-loop/api"
+	"github.com/putrirokh/study-loop/db"
 	"github.com/putrirokh/study-loop/db/filebased"
 	"github.com/putrirokh/study-loop/middleware"
 	repo "github.com/putrirokh/study-loop/repository"
@@ -46,10 +47,10 @@ func main() {
 	}
 }
 
-func RunServer(gin *gin.Engine, filebasedDb *filebased.Data) *gin.Engine {
-	userRepo := repo.NewUserRepo(filebasedDb)
-	categoryRepo := repo.NewCategoryRepo(filebasedDb)
-	taskRepo := repo.NewTaskRepo(filebasedDb)
+func RunServer(gin *gin.Engine, store db.Storage) *gin.Engine {
+	userRepo := repo.NewUserRepo(store)
+	categoryRepo := repo.NewCategoryRepo(store)
+	taskRepo := repo.NewTaskRepo(store)
 
 	userService := service.NewUserService(userRepo)
 	categoryService := service.NewCategoryService(categoryRepo)

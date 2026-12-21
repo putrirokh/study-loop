@@ -1,0 +1,41 @@
+// Package db defines the storage contract shared by every storage driver.
+package db
+
+import (
+	"errors"
+
+	"github.com/putrirokh/study-loop/model"
+)
+
+// ErrRecordNotFound is returned by every driver when a record does not
+// exist. Callers should test for it with errors.Is.
+var ErrRecordNotFound = errors.New("record not found")
+
+// Storage is the full persistence contract of the application. Drivers
+// (bbolt file store, PostgreSQL) implement it; repositories depend only
+// on this interface, so the backend is swappable by configuration
+// (see ADR-0004).
+type Storage interface {
+	// Users
+	GetUserByEmail(email string) (model.User, error)
+	CreateUser(user model.User) (model.User, error)
+	GetUserTaskCategory(userID int) ([]model.UserTaskCategory, error)
+
+	// Tasks
+	StoreTask(task model.Task) error
+	UpdateTask(id int, task model.Task) error
+	DeleteTask(id int) error
+	GetTaskByID(id int) (*model.Task, error)
+	GetTasks() ([]model.Task, error)
+	GetTaskListByCategory(categoryID int) ([]model.TaskCategory, error)
+
+	// Categories
+	StoreCategory(category model.Category) error
+	UpdateCategory(id int, category model.Category) error
+	DeleteCategory(id int) error
+	GetCategoryByID(id int) (*model.Category, error)
+	GetCategories() ([]model.Category, error)
+
+	// Lifecycle
+	CloseDB() error
+}

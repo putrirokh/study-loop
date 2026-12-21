@@ -3,19 +3,23 @@ package filebased
 import (
 	"encoding/binary"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"strconv"
 	"time"
 
+	"github.com/putrirokh/study-loop/db"
 	"github.com/putrirokh/study-loop/model"
 
 	"go.etcd.io/bbolt"
 )
 
-// ErrRecordNotFound is returned when a key is absent from its bucket.
-var ErrRecordNotFound = errors.New("record not found")
+// ErrRecordNotFound is an alias of the shared storage sentinel so the
+// file driver and its callers keep working unchanged.
+var ErrRecordNotFound = db.ErrRecordNotFound
+
+// Data implements db.Storage on top of a bbolt key-value file.
+var _ db.Storage = (*Data)(nil)
 
 // nextStringID returns the highest decimal-string key in the bucket plus
 // one, for auto-assigning IDs on insert. Tasks and categories are keyed
@@ -41,8 +45,14 @@ type Data struct {
 	DB *bbolt.DB
 }
 
+// InitDB opens (creating if needed) the database at the default path.
 func InitDB() (*Data, error) {
-	db, err := bbolt.Open("file.db", 0600, &bbolt.Options{Timeout: 2 * time.Second})
+	return InitDBPath("file.db")
+}
+
+// InitDBPath opens (creating if needed) the bbolt database at path.
+func InitDBPath(path string) (*Data, error) {
+	db, err := bbolt.Open(path, 0600, &bbolt.Options{Timeout: 2 * time.Second})
 	if err != nil {
 		return nil, fmt.Errorf("error opening database: %v", err)
 	}

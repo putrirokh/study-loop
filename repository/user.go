@@ -1,7 +1,7 @@
 package repository
 
 import (
-	"github.com/putrirokh/study-loop/db/filebased"
+	"github.com/putrirokh/study-loop/db"
 	"github.com/putrirokh/study-loop/model"
 )
 
@@ -12,15 +12,15 @@ type UserRepository interface {
 }
 
 type userRepository struct {
-	filebasedDb *filebased.Data
+	store db.Storage
 }
 
-func NewUserRepo(filebasedDb *filebased.Data) *userRepository {
-	return &userRepository{filebasedDb}
+func NewUserRepo(store db.Storage) *userRepository {
+	return &userRepository{store}
 }
 
 func (r *userRepository) GetUserByEmail(email string) (model.User, error) {
-	user, err := r.filebasedDb.GetUserByEmail(email)
+	user, err := r.store.GetUserByEmail(email)
 	if err != nil {
 		return model.User{}, err
 	}
@@ -29,8 +29,7 @@ func (r *userRepository) GetUserByEmail(email string) (model.User, error) {
 }
 
 func (r *userRepository) CreateUser(user model.User) (model.User, error) {
-	createdUser, err := r.filebasedDb.CreateUser(user)
-
+	createdUser, err := r.store.CreateUser(user)
 	if err != nil {
 		return model.User{}, err
 	}
@@ -39,7 +38,7 @@ func (r *userRepository) CreateUser(user model.User) (model.User, error) {
 }
 
 func (r *userRepository) GetUserTaskCategory(userID int) ([]model.UserTaskCategory, error) {
-	userTaskCategories, err := r.filebasedDb.GetUserTaskCategory(userID)
+	userTaskCategories, err := r.store.GetUserTaskCategory(userID)
 	if err != nil {
 		return nil, err
 	}

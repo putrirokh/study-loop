@@ -10,7 +10,7 @@ type Category struct {
 type User struct {
 	ID        int       `gorm:"primaryKey" json:"id"`
 	Fullname  string    `json:"fullname" gorm:"type:varchar(255);"`
-	Email     string    `json:"email" gorm:"type:varchar(255);not null"`
+	Email     string    `json:"email" gorm:"type:varchar(255);not null;uniqueIndex"`
 	Password  string    `json:"password" gorm:"type:varchar(255);not null"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`

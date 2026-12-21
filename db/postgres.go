@@ -1,41 +1,186 @@
 package db
 
 import (
+	"errors"
 	"fmt"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 
 	"github.com/putrirokh/study-loop/model"
 )
 
-type Postgres struct{}
+// PostgresStorage implements db.Storage on PostgreSQL via GORM.
+var _ Storage = (*PostgresStorage)(nil)
 
-func (p *Postgres) Connect(creds *model.Credential) (*gorm.DB, error) {
-	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%d sslmode=disable TimeZone=Asia/Jakarta", creds.Host, creds.Username, creds.Password, creds.DatabaseName, creds.Port)
+type PostgresStorage struct {
+	DB *gorm.DB
+}
 
-	dbConn, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+// NewPostgresStorage connects to the given DSN and migrates the schema.
+func NewPostgresStorage(dsn string) (*PostgresStorage, error) {
+	gormDB, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Warn),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("connect to postgres: %w", err)
+	}
+
+	if err := gormDB.AutoMigrate(&model.User{}, &model.Category{}, &model.Task{}); err != nil {
+		return nil, fmt.Errorf("automigrate schema: %w", err)
+	}
+
+	return &PostgresStorage{DB: gormDB}, nil
+}
+
+func (p *PostgresStorage) GetUserByEmail(email string) (model.User, error) {
+	var user model.User
+	err := p.DB.Where("email = ?", email).First(&user).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		// Mirror the file driver: an empty user, no error.
+		return model.User{}, nil
+	}
+	return user, err
+}
+
+func (p *PostgresStorage) CreateUser(user model.User) (model.User, error) {
+	if err := p.DB.Create(&user).Error; err != nil {
+		return model.User{}, err
+	}
+	return user, nil
+}
+
+func (p *PostgresStorage) GetUserTaskCategory(userID int) ([]model.UserTaskCategory, error) {
+	var rows []model.UserTaskCategory
+	err := p.DB.Raw(`
+		SELECT u.id, u.fullname, u.email,
+		       t.title AS task, t.deadline, t.priority, t.status,
+		       c.name AS category
+		FROM users u
+		JOIN tasks t ON t.user_id = u.id
+		JOIN categories c ON c.id = t.category_id
+		WHERE u.id = ?
+		ORDER BY t.id`, userID).Scan(&rows).Error
+	return rows, err
+}
+
+func (p *PostgresStorage) StoreTask(task model.Task) error {
+	// ID 0 lets the sequence assign one; an explicit ID inserts as given.
+	return p.DB.Create(&task).Error
+}
+
+func (p *PostgresStorage) UpdateTask(id int, task model.Task) error {
+	task.ID = id
+	res := p.DB.Save(&task)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+	return nil
+}
+
+func (p *PostgresStorage) DeleteTask(id int) error {
+	res := p.DB.Delete(&model.Task{}, id)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+	return nil
+}
+
+func (p *PostgresStorage) GetTaskByID(id int) (*model.Task, error) {
+	var task model.Task
+	err := p.DB.First(&task, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrRecordNotFound
+	}
 	if err != nil {
 		return nil, err
 	}
-
-	return dbConn, nil
+	return &task, nil
 }
 
-func NewDB() *Postgres {
-	return &Postgres{}
+func (p *PostgresStorage) GetTasks() ([]model.Task, error) {
+	var tasks []model.Task
+	err := p.DB.Order("id").Find(&tasks).Error
+	return tasks, err
 }
 
-func (p *Postgres) Reset(db *gorm.DB, table string) error {
-	return db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("TRUNCATE " + table).Error; err != nil {
-			return err
-		}
+func (p *PostgresStorage) GetTaskListByCategory(categoryID int) ([]model.TaskCategory, error) {
+	category, err := p.GetCategoryByID(categoryID)
+	if err != nil {
+		return nil, fmt.Errorf("error fetching category: %w", err)
+	}
 
-		if err := tx.Exec("ALTER SEQUENCE " + table + "_id_seq RESTART WITH 1").Error; err != nil {
-			return err
-		}
+	var rows []model.TaskCategory
+	err = p.DB.Raw(`
+		SELECT id, title, ? AS category
+		FROM tasks
+		WHERE category_id = ?
+		ORDER BY id`, category.Name, categoryID).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, fmt.Errorf("no tasks found for category ID: %d", categoryID)
+	}
+	return rows, nil
+}
 
-		return nil
-	})
+func (p *PostgresStorage) StoreCategory(category model.Category) error {
+	return p.DB.Create(&category).Error
+}
+
+func (p *PostgresStorage) UpdateCategory(id int, category model.Category) error {
+	category.ID = id
+	res := p.DB.Save(&category)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+	return nil
+}
+
+func (p *PostgresStorage) DeleteCategory(id int) error {
+	res := p.DB.Delete(&model.Category{}, id)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+	return nil
+}
+
+func (p *PostgresStorage) GetCategoryByID(id int) (*model.Category, error) {
+	var category model.Category
+	err := p.DB.First(&category, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrRecordNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &category, nil
+}
+
+func (p *PostgresStorage) GetCategories() ([]model.Category, error) {
+	var categories []model.Category
+	err := p.DB.Order("id").Find(&categories).Error
+	return categories, err
+}
+
+func (p *PostgresStorage) CloseDB() error {
+	sqlDB, err := p.DB.DB()
+	if err != nil {
+		return err
+	}
+	return sqlDB.Close()
 }

@@ -38,9 +38,20 @@ func main() {
 	}))
 	router.Use(gin.Recovery())
 
-	store, err := filebased.InitDBPath(cfg.FileDBPath)
-	if err != nil {
-		panic(err)
+	// Select the storage driver by configuration (see ADR-0004).
+	var store db.Storage
+	var err error
+	switch cfg.DBDriver {
+	case "postgres":
+		store, err = db.NewPostgresStorage(cfg.DatabaseURL)
+		if err != nil {
+			panic(err)
+		}
+	default: // "file"
+		store, err = filebased.InitDBPath(cfg.FileDBPath)
+		if err != nil {
+			panic(err)
+		}
 	}
 
 	router = RunServer(router, store, cfg)

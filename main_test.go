@@ -30,7 +30,7 @@ func SetCookie(mux *gin.Engine) *http.Cookie {
 	body, _ := json.Marshal(login)
 
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest("POST", "/user/login", bytes.NewReader(body))
+	r := httptest.NewRequest("POST", "/api/v1/user/login", bytes.NewReader(body))
 	r.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(w, r)
 
@@ -209,7 +209,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 		reqBody, _ := json.Marshal(reqRegister)
 
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest("POST", "/user/register", bytes.NewReader(reqBody))
+		r := httptest.NewRequest("POST", "/api/v1/user/register", bytes.NewReader(reqBody))
 		r.Header.Set("Content-Type", "application/json")
 		apiServer.ServeHTTP(w, r)
 
@@ -525,7 +525,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 					body, _ := json.Marshal(loginData)
 					w := httptest.NewRecorder()
-					r := httptest.NewRequest("POST", "/user/login", bytes.NewReader(body))
+					r := httptest.NewRequest("POST", "/api/v1/user/login", bytes.NewReader(body))
 					r.Header.Set("Content-Type", "application/json")
 
 					apiServer.ServeHTTP(w, r)
@@ -546,7 +546,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 					}
 					body, _ := json.Marshal(loginData)
 					w := httptest.NewRecorder()
-					r := httptest.NewRequest("POST", "/user/login", bytes.NewReader(body))
+					r := httptest.NewRequest("POST", "/api/v1/user/login", bytes.NewReader(body))
 					r.Header.Set("Content-Type", "application/json")
 					apiServer.ServeHTTP(w, r)
 
@@ -561,7 +561,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			Describe("GetUserTaskCategory", func() {
 				When("sending without cookie", func() {
 					It("should return status code 401", func() {
-						r, _ := http.NewRequest("GET", "/user/tasks", nil)
+						r, _ := http.NewRequest("GET", "/api/v1/user/tasks", nil)
 						w := httptest.NewRecorder()
 						r.Header.Set("Content-Type", "application/json")
 						apiServer.ServeHTTP(w, r)
@@ -571,7 +571,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 				When("retrieving user list by task and category", func() {
 					It("should return status code 200 and task list", func() {
-						r, _ := http.NewRequest("GET", "/user/tasks", nil)
+						r, _ := http.NewRequest("GET", "/api/v1/user/tasks", nil)
 						w := httptest.NewRecorder()
 
 						r.AddCookie(SetCookie(apiServer))
@@ -596,7 +596,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 						}
 
 						requestBody, _ := json.Marshal(updatedCategory)
-						r, _ := http.NewRequest("PUT", "/category/update/1", bytes.NewReader(requestBody))
+						r, _ := http.NewRequest("PUT", "/api/v1/category/update/1", bytes.NewReader(requestBody))
 						r.Header.Set("Content-Type", "application/json")
 						w := httptest.NewRecorder()
 						apiServer.ServeHTTP(w, r)
@@ -612,7 +612,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 						}
 
 						requestBody, _ := json.Marshal(updatedCategory)
-						r, _ := http.NewRequest("PUT", "/category/update/1", bytes.NewReader(requestBody))
+						r, _ := http.NewRequest("PUT", "/api/v1/category/update/1", bytes.NewReader(requestBody))
 						r.Header.Set("Content-Type", "application/json")
 						w := httptest.NewRecorder()
 
@@ -634,7 +634,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 						}
 
 						requestBody, _ := json.Marshal(updatedCategory)
-						r, _ := http.NewRequest("PUT", "/category/update/abc", bytes.NewReader(requestBody))
+						r, _ := http.NewRequest("PUT", "/api/v1/category/update/abc", bytes.NewReader(requestBody))
 						r.Header.Set("Content-Type", "application/json")
 						w := httptest.NewRecorder()
 
@@ -652,7 +652,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 					It("should return status code 400", func() {
 						reqBody := []byte("invalid request body")
 
-						r, _ := http.NewRequest("PUT", "/category/update/1", bytes.NewReader(reqBody))
+						r, _ := http.NewRequest("PUT", "/api/v1/category/update/1", bytes.NewReader(reqBody))
 						r.Header.Set("Content-Type", "application/json")
 						w := httptest.NewRecorder()
 
@@ -670,7 +670,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			Describe("DeleteCategory", func() {
 				When("sending without cookie", func() {
 					It("should return status code 401", func() {
-						r, _ := http.NewRequest("DELETE", "/category/delete/4", nil)
+						r, _ := http.NewRequest("DELETE", "/api/v1/category/delete/4", nil)
 						w := httptest.NewRecorder()
 						r.Header.Set("Content-Type", "application/json")
 						apiServer.ServeHTTP(w, r)
@@ -680,7 +680,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 				When("deleting a category", func() {
 					It("should delete the category and return status code 200", func() {
-						r, _ := http.NewRequest("DELETE", "/category/delete/4", nil)
+						r, _ := http.NewRequest("DELETE", "/api/v1/category/delete/4", nil)
 						w := httptest.NewRecorder()
 
 						r.AddCookie(SetCookie(apiServer))
@@ -697,7 +697,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			Describe("GetCategoryList", func() {
 				When("sending without cookie", func() {
 					It("should return status code 401", func() {
-						r, _ := http.NewRequest("GET", "/category/list", nil)
+						r, _ := http.NewRequest("GET", "/api/v1/category/list", nil)
 						w := httptest.NewRecorder()
 						r.Header.Set("Content-Type", "application/json")
 						apiServer.ServeHTTP(w, r)
@@ -707,7 +707,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 				When("retrieving the list of categories", func() {
 					It("should return the list of categories and status code 200", func() {
-						r, _ := http.NewRequest("GET", "/category/list", nil)
+						r, _ := http.NewRequest("GET", "/api/v1/category/list", nil)
 						w := httptest.NewRecorder()
 
 						r.AddCookie(SetCookie(apiServer))
@@ -736,7 +736,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 						}
 						reqBody, _ := json.Marshal(updatedTask)
 
-						r, _ := http.NewRequest("PUT", fmt.Sprintf("/task/update/%d", 1), bytes.NewReader(reqBody))
+						r, _ := http.NewRequest("PUT", fmt.Sprintf("/api/v1/task/update/%d", 1), bytes.NewReader(reqBody))
 						w := httptest.NewRecorder()
 						r.Header.Set("Content-Type", "application/json")
 						apiServer.ServeHTTP(w, r)
@@ -756,7 +756,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 						}
 						reqBody, _ := json.Marshal(updatedTask)
 
-						r, _ := http.NewRequest("PUT", fmt.Sprintf("/task/update/%d", 1), bytes.NewReader(reqBody))
+						r, _ := http.NewRequest("PUT", fmt.Sprintf("/api/v1/task/update/%d", 1), bytes.NewReader(reqBody))
 						w := httptest.NewRecorder()
 
 						r.AddCookie(SetCookie(apiServer))
@@ -772,7 +772,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 				When("sending invalid request", func() {
 					It("should return status code 400", func() {
 						reqBody := []byte("invalid request body")
-						r, _ := http.NewRequest("PUT", "/task/update/1", bytes.NewReader(reqBody))
+						r, _ := http.NewRequest("PUT", "/api/v1/task/update/1", bytes.NewReader(reqBody))
 						w := httptest.NewRecorder()
 
 						r.AddCookie(SetCookie(apiServer))
@@ -790,7 +790,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			Describe("DeleteTask", func() {
 				When("sending without cookie", func() {
 					It("should return status code 401", func() {
-						r, _ := http.NewRequest("DELETE", fmt.Sprintf("/task/delete/%d", 1), nil)
+						r, _ := http.NewRequest("DELETE", fmt.Sprintf("/api/v1/task/delete/%d", 1), nil)
 						w := httptest.NewRecorder()
 						r.Header.Set("Content-Type", "application/json")
 						apiServer.ServeHTTP(w, r)
@@ -800,7 +800,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 				When("deleting existing task", func() {
 					It("should return status code 200", func() {
-						r, _ := http.NewRequest("DELETE", fmt.Sprintf("/task/delete/%d", 1), nil)
+						r, _ := http.NewRequest("DELETE", fmt.Sprintf("/api/v1/task/delete/%d", 1), nil)
 						w := httptest.NewRecorder()
 
 						r.AddCookie(SetCookie(apiServer))
@@ -816,7 +816,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 				When("deleting non-existing task", func() {
 					It("should return status code 400", func() {
 						taskID := "abc"
-						r, _ := http.NewRequest("DELETE", fmt.Sprintf("/task/delete/%s", taskID), nil)
+						r, _ := http.NewRequest("DELETE", fmt.Sprintf("/api/v1/task/delete/%s", taskID), nil)
 						w := httptest.NewRecorder()
 
 						r.AddCookie(SetCookie(apiServer))
@@ -833,7 +833,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			Describe("GetTaskList", func() {
 				When("sending without cookie", func() {
 					It("should return status code 401", func() {
-						r, _ := http.NewRequest("GET", "/task/list", nil)
+						r, _ := http.NewRequest("GET", "/api/v1/task/list", nil)
 						w := httptest.NewRecorder()
 						r.Header.Set("Content-Type", "application/json")
 						apiServer.ServeHTTP(w, r)
@@ -843,7 +843,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 				When("retrieving task list", func() {
 					It("should return status code 200 and the user's task list", func() {
-						r, _ := http.NewRequest("GET", "/task/list", nil)
+						r, _ := http.NewRequest("GET", "/api/v1/task/list", nil)
 						w := httptest.NewRecorder()
 
 						r.AddCookie(SetCookie(apiServer))
@@ -861,7 +861,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			Describe("GetTaskListByCategory", func() {
 				When("sending without cookie", func() {
 					It("should return status code 401", func() {
-						r, _ := http.NewRequest("GET", fmt.Sprintf("/task/category/%d", 1), nil)
+						r, _ := http.NewRequest("GET", fmt.Sprintf("/api/v1/task/category/%d", 1), nil)
 						w := httptest.NewRecorder()
 						r.Header.Set("Content-Type", "application/json")
 						apiServer.ServeHTTP(w, r)
@@ -871,7 +871,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 				When("retrieving task list by category", func() {
 					It("should return status code 200 and the user's task list", func() {
-						r, _ := http.NewRequest("GET", fmt.Sprintf("/task/category/%d", 1), nil)
+						r, _ := http.NewRequest("GET", fmt.Sprintf("/api/v1/task/category/%d", 1), nil)
 						w := httptest.NewRecorder()
 
 						r.AddCookie(SetCookie(apiServer))

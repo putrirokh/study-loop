@@ -129,7 +129,7 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 		TaskAPIHandler:     taskAPIHandler,
 	}
 
-	user := gin.Group("/user")
+	user := gin.Group("/api/v1/user")
 	{
 		user.POST("/register", apiHandler.UserAPIHandler.Register)
 		user.POST("/login", apiHandler.UserAPIHandler.Login)
@@ -137,7 +137,7 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 		user.GET("/tasks", apiHandler.UserAPIHandler.GetUserTaskCategory)
 	}
 
-	task := gin.Group("/task")
+	task := gin.Group("/api/v1/task")
 	{
 		task.Use(middleware.Auth())
 		task.POST("/add", apiHandler.TaskAPIHandler.AddTask)
@@ -148,7 +148,7 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 		task.GET("/category/:id", apiHandler.TaskAPIHandler.GetTaskListByCategory)
 	}
 
-	category := gin.Group("/category")
+	category := gin.Group("/api/v1/category")
 	{
 		category.Use(middleware.Auth())
 		category.POST("/add", apiHandler.CategoryAPIHandler.AddCategory)

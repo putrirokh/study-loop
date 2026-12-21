@@ -25,34 +25,34 @@ go run main.go          # serves on http://localhost:8080
 
 ```bash
 # register, then login (stores a session cookie)
-curl -X POST localhost:8080/user/register -H 'Content-Type: application/json' \
+curl -X POST localhost:8080/api/v1/user/register -H 'Content-Type: application/json' \
   -d '{"fullname":"Ada","email":"ada@mail.com","password":"s3cret!"}'
 
-curl -X POST localhost:8080/user/login -H 'Content-Type: application/json' \
+curl -X POST localhost:8080/api/v1/user/login -H 'Content-Type: application/json' \
   -c cookies.txt -d '{"email":"ada@mail.com","password":"s3cret!"}'
 
 # authenticated calls reuse the cookie
-curl localhost:8080/task/list -b cookies.txt
+curl localhost:8080/api/v1/task/list -b cookies.txt
 ```
 
 ## API
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| POST | `/user/register` | — | create an account |
-| POST | `/user/login` | — | login, sets `session_token` cookie |
-| GET | `/user/tasks` | ✓ | the logged-in user's tasks with categories |
-| POST | `/task/add` | ✓ | create a task (owner taken from the session) |
-| GET | `/task/get/:id` | ✓ | task by ID (owner only) |
-| PUT | `/task/update/:id` | ✓ | update a task (owner only) |
-| DELETE | `/task/delete/:id` | ✓ | delete a task (owner only) |
-| GET | `/task/list` | ✓ | all tasks |
-| GET | `/task/category/:id` | ✓ | tasks of one category, with its name |
-| POST | `/category/add` | ✓ | create a category |
-| GET | `/category/get/:id` | ✓ | category by ID |
-| PUT | `/category/update/:id` | ✓ | update a category |
-| DELETE | `/category/delete/:id` | ✓ | delete a category |
-| GET | `/category/list` | ✓ | all categories |
+| POST | `/api/v1/user/register` | — | create an account |
+| POST | `/api/v1/user/login` | — | login, sets `session_token` cookie |
+| GET | `/api/v1/user/tasks` | ✓ | the logged-in user's tasks with categories |
+| POST | `/api/v1/task/add` | ✓ | create a task (owner taken from the session) |
+| GET | `/api/v1/task/get/:id` | ✓ | task by ID (owner only) |
+| PUT | `/api/v1/task/update/:id` | ✓ | update a task (owner only) |
+| DELETE | `/api/v1/task/delete/:id` | ✓ | delete a task (owner only) |
+| GET | `/api/v1/task/list` | ✓ | all tasks |
+| GET | `/api/v1/task/api/v1/category/:id` | ✓ | tasks of one category, with its name |
+| POST | `/api/v1/category/add` | ✓ | create a category |
+| GET | `/api/v1/category/get/:id` | ✓ | category by ID |
+| PUT | `/api/v1/category/update/:id` | ✓ | update a category |
+| DELETE | `/api/v1/category/delete/:id` | ✓ | delete a category |
+| GET | `/api/v1/category/list` | ✓ | all categories |
 
 Errors use `{"error": "..."}`; successes use `{"message": "..."}` or the
 resource payload. Task fields: `title`, `deadline` (`YYYY-MM-DD`), `priority`

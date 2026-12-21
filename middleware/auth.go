@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
 
-	"github.com/putrirokh/studyloop/model"
+	"github.com/putrirokh/study-loop/model"
 )
 
 func Auth() gin.HandlerFunc {

@@ -1,4 +1,4 @@
-module github.com/putrirokh/studyloop
+module github.com/putrirokh/study-loop
 
 go 1.18
 

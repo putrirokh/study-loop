@@ -40,10 +40,10 @@ e2e suite (43/43) plus new user-service unit tests.
   stopped the suite at spec 13 since the initial commit.
 
 ### Changed
-- Module renamed to `github.com/putrirokh/studyloop`; grader artifacts
+- Module renamed to `github.com/putrirokh/study-loop`; grader artifacts
   and assignment config removed; product README introduced.
 - Duplicate registration returns `409 Conflict` (was `500`).
 - Decisions recorded in [ADRs](docs/adr/): JWT session cookie (0001),
   bcrypt hashing (0002), session-scoped data access (0003).
 
-[0.2.0]: https://github.com/putrirokh/web-assignment2-v2/releases/tag/v0.2.0
+[0.2.0]: https://github.com/putrirokh/study-loop/releases/tag/v0.2.0

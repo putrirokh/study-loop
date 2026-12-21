@@ -6,7 +6,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
-	"github.com/putrirokh/studyloop/model"
+	"github.com/putrirokh/study-loop/model"
 )
 
 type Postgres struct{}

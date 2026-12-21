@@ -7,8 +7,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/putrirokh/studyloop/model"
-	"github.com/putrirokh/studyloop/service"
+	"github.com/putrirokh/study-loop/model"
+	"github.com/putrirokh/study-loop/service"
 )
 
 type TaskAPI interface {

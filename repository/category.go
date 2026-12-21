@@ -1,8 +1,8 @@
 package repository
 
 import (
-	"github.com/putrirokh/studyloop/db/filebased"
-	"github.com/putrirokh/studyloop/model"
+	"github.com/putrirokh/study-loop/db/filebased"
+	"github.com/putrirokh/study-loop/model"
 )
 
 type CategoryRepository interface {

@@ -7,7 +7,7 @@ import (
 	"github.com/golang-jwt/jwt"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/putrirokh/studyloop/model"
+	"github.com/putrirokh/study-loop/model"
 )
 
 // fakeUserRepo is an in-memory UserRepository for unit-testing the user

@@ -7,8 +7,8 @@ import (
 	"github.com/golang-jwt/jwt"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/putrirokh/studyloop/model"
-	repo "github.com/putrirokh/studyloop/repository"
+	"github.com/putrirokh/study-loop/model"
+	repo "github.com/putrirokh/study-loop/repository"
 )
 
 var (

@@ -6,11 +6,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/putrirokh/studyloop/api"
-	"github.com/putrirokh/studyloop/db/filebased"
-	"github.com/putrirokh/studyloop/middleware"
-	repo "github.com/putrirokh/studyloop/repository"
-	"github.com/putrirokh/studyloop/service"
+	"github.com/putrirokh/study-loop/api"
+	"github.com/putrirokh/study-loop/db/filebased"
+	"github.com/putrirokh/study-loop/middleware"
+	repo "github.com/putrirokh/study-loop/repository"
+	"github.com/putrirokh/study-loop/service"
 )
 
 type APIHandler struct {

@@ -1,8 +1,8 @@
 package service
 
 import (
-	"github.com/putrirokh/studyloop/model"
-	repo "github.com/putrirokh/studyloop/repository"
+	"github.com/putrirokh/study-loop/model"
+	repo "github.com/putrirokh/study-loop/repository"
 )
 
 type CategoryService interface {

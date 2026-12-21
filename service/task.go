@@ -3,9 +3,9 @@ package service
 import (
 	"errors"
 
-	"github.com/putrirokh/studyloop/db/filebased"
-	"github.com/putrirokh/studyloop/model"
-	repo "github.com/putrirokh/studyloop/repository"
+	"github.com/putrirokh/study-loop/db/filebased"
+	"github.com/putrirokh/study-loop/model"
+	repo "github.com/putrirokh/study-loop/repository"
 )
 
 // ErrTaskNotFound is returned when a task ID does not exist. Handlers map

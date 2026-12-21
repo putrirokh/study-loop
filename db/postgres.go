@@ -3,6 +3,7 @@ package db
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -27,7 +28,7 @@ func NewPostgresStorage(dsn string) (*PostgresStorage, error) {
 		return nil, fmt.Errorf("connect to postgres: %w", err)
 	}
 
-	if err := gormDB.AutoMigrate(&model.User{}, &model.Category{}, &model.Task{}, &model.StudyBlock{}); err != nil {
+	if err := gormDB.AutoMigrate(&model.User{}, &model.Category{}, &model.Task{}, &model.StudyBlock{}, &model.ActivityLog{}); err != nil {
 		return nil, fmt.Errorf("automigrate schema: %w", err)
 	}
 
@@ -199,6 +200,22 @@ func (p *PostgresStorage) GetStudyBlocks(userID int) ([]model.StudyBlock, error)
 	var blocks []model.StudyBlock
 	err := p.DB.Where("user_id = ?", userID).Order("date, id").Find(&blocks).Error
 	return blocks, err
+}
+
+func (p *PostgresStorage) AppendActivity(entry model.ActivityLog) error {
+	if entry.CreatedAt.IsZero() {
+		entry.CreatedAt = time.Now()
+	}
+	return p.DB.Create(&entry).Error
+}
+
+func (p *PostgresStorage) GetActivity(userID int, limit int) ([]model.ActivityLog, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	var out []model.ActivityLog
+	err := p.DB.Where("user_id = ?", userID).Order("id desc").Limit(limit).Find(&out).Error
+	return out, err
 }
 
 func (p *PostgresStorage) CloseDB() error {

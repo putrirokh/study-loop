@@ -186,7 +186,7 @@ func (t *taskAPI) UpdateTask(c *gin.Context) {
 		updatedTask.CompletedAt = existing.CompletedAt
 	}
 
-	if err := t.taskService.Update(&updatedTask); err != nil {
+	if err := t.taskService.Update(existing.UserID, &updatedTask); err != nil {
 		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		return
 	}
@@ -215,11 +215,12 @@ func (t *taskAPI) DeleteTask(c *gin.Context) {
 		return
 	}
 
-	if _, ok := t.authorizeTaskOwner(c, taskID); !ok {
+	existing, ok := t.authorizeTaskOwner(c, taskID)
+	if !ok {
 		return
 	}
 
-	if err := t.taskService.Delete(taskID); err != nil {
+	if err := t.taskService.Delete(existing.UserID, taskID); err != nil {
 		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		return
 	}

@@ -91,6 +91,17 @@ type PlannerResponse struct {
 	UnplannedTaskIDs []int        `json:"unplanned_task_ids"`
 }
 
+// ActivityLog is one audit entry: who changed which entity and how.
+type ActivityLog struct {
+	ID        int64     `gorm:"primaryKey" json:"id"`
+	UserID    int       `json:"user_id" gorm:"index"`
+	Entity    string    `json:"entity"` // "task" or "category"
+	EntityID  int       `json:"entity_id"`
+	Action    string    `json:"action"` // created | updated | deleted
+	Detail    string    `json:"detail"` // JSON snapshot of the new state; empty for deletes
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type Credential struct {
 	Host         string
 	Username     string

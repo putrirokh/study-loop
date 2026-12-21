@@ -88,10 +88,12 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 		userRepo = repo.NewUserRepo(filebasedDb)
 		categoryRepo = repo.NewCategoryRepo(filebasedDb)
 		taskRepo = repo.NewTaskRepo(filebasedDb)
+		activityRepo := repo.NewActivityRepo(filebasedDb)
 
 		userService = service.NewUserService(userRepo)
-		categoryService = service.NewCategoryService(categoryRepo)
-		taskService = service.NewTaskService(taskRepo)
+		activityService := service.NewActivityService(activityRepo)
+		categoryService = service.NewCategoryService(categoryRepo, activityService)
+		taskService = service.NewTaskService(taskRepo, activityService)
 
 		Expect(err).ShouldNot(HaveOccurred())
 
@@ -434,7 +436,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 							Name: "Updated with Service Category 1",
 						}
 
-						err := categoryService.Update(1, category)
+						err := categoryService.Update(1, 1, category)
 						Expect(err).ShouldNot(HaveOccurred())
 					})
 				})
@@ -443,7 +445,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			Describe("Delete", func() {
 				When("deleting a category from the database", func() {
 					It("should delete the category without any errors", func() {
-						err := categoryService.Delete(3)
+						err := categoryService.Delete(1, 3)
 						Expect(err).ShouldNot(HaveOccurred())
 					})
 				})
@@ -475,7 +477,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 							Status:     "In Progress",
 						}
 
-						err := taskService.Update(task)
+						err := taskService.Update(1, task)
 						Expect(err).ShouldNot(HaveOccurred())
 					})
 				})
@@ -484,7 +486,7 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 			Describe("Delete", func() {
 				When("deleting a task from the database", func() {
 					It("should delete the task without any errors", func() {
-						err := taskService.Delete(3)
+						err := taskService.Delete(1, 3)
 						Expect(err).ShouldNot(HaveOccurred())
 					})
 				})
@@ -976,6 +978,44 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 							}
 						}
 						Expect(storedMinutes).To(Equal(90))
+					})
+				})
+			})
+
+			Describe("Activity", func() {
+				When("updating a task", func() {
+					It("should record an audit entry", func() {
+						updatedTask := model.Task{
+							ID:         1,
+							Title:      "Audited update",
+							Deadline:   "2023-05-30",
+							Priority:   5,
+							CategoryID: 1,
+							Status:     "In Progress",
+						}
+						reqBody, _ := json.Marshal(updatedTask)
+						r, _ := http.NewRequest("PUT", "/api/v1/task/update/1", bytes.NewReader(reqBody))
+						r.Header.Set("Content-Type", "application/json")
+						w := httptest.NewRecorder()
+						r.AddCookie(SetCookie(apiServer))
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+
+						r, _ = http.NewRequest("GET", "/api/v1/activity/list", nil)
+						w = httptest.NewRecorder()
+						r.AddCookie(SetCookie(apiServer))
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+
+						var logs []model.ActivityLog
+						Expect(json.Unmarshal(w.Body.Bytes(), &logs)).Should(Succeed())
+						Expect(logs).ToNot(BeEmpty())
+						// Newest first: the update we just made.
+						Expect(logs[0].UserID).To(Equal(1))
+						Expect(logs[0].Entity).To(Equal("task"))
+						Expect(logs[0].EntityID).To(Equal(1))
+						Expect(logs[0].Action).To(Equal("updated"))
+						Expect(logs[0].Detail).To(ContainSubstring("Audited update"))
 					})
 				})
 			})

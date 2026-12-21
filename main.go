@@ -30,6 +30,7 @@ type APIHandler struct {
 	UserAPIHandler     api.UserAPI
 	CategoryAPIHandler api.CategoryAPI
 	TaskAPIHandler     api.TaskAPI
+	ActivityAPIHandler api.ActivityAPI
 }
 
 // @title           StudyLoop API
@@ -128,19 +129,23 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 	userRepo := repo.NewUserRepo(store)
 	categoryRepo := repo.NewCategoryRepo(store)
 	taskRepo := repo.NewTaskRepo(store)
+	activityRepo := repo.NewActivityRepo(store)
 
 	userService := service.NewUserService(userRepo)
-	categoryService := service.NewCategoryService(categoryRepo)
-	taskService := service.NewTaskService(taskRepo)
+	activityService := service.NewActivityService(activityRepo)
+	categoryService := service.NewCategoryService(categoryRepo, activityService)
+	taskService := service.NewTaskService(taskRepo, activityService)
 
 	userAPIHandler := api.NewUserAPI(userService, cfg.CookieDomain, cfg.CookieSecure)
 	categoryAPIHandler := api.NewCategoryAPI(categoryService)
 	taskAPIHandler := api.NewTaskAPI(taskService)
+	activityAPIHandler := api.NewActivityAPI(activityService)
 
 	apiHandler := APIHandler{
 		UserAPIHandler:     userAPIHandler,
 		CategoryAPIHandler: categoryAPIHandler,
 		TaskAPIHandler:     taskAPIHandler,
+		ActivityAPIHandler: activityAPIHandler,
 	}
 
 	user := gin.Group("/api/v1/user")
@@ -173,6 +178,12 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 		category.PUT("/update/:id", apiHandler.CategoryAPIHandler.UpdateCategory)
 		category.DELETE("/delete/:id", apiHandler.CategoryAPIHandler.DeleteCategory)
 		category.GET("/list", apiHandler.CategoryAPIHandler.GetCategoryList)
+	}
+
+	activity := gin.Group("/api/v1/activity")
+	{
+		activity.Use(middleware.Auth())
+		activity.GET("/list", apiHandler.ActivityAPIHandler.List)
 	}
 
 	return gin

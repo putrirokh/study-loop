@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -18,8 +19,8 @@ var ErrTaskNotFound = errors.New("task not found")
 
 type TaskService interface {
 	Store(task *model.Task) error
-	Update(task *model.Task) error
-	Delete(id int) error
+	Update(userID int, task *model.Task) error
+	Delete(userID int, id int) error
 	GetByID(id int) (*model.Task, error)
 	GetList(userID int) ([]model.Task, error)
 	GetTaskCategory(categoryID int, userID int) ([]model.TaskCategory, error)
@@ -30,10 +31,36 @@ type TaskService interface {
 
 type taskService struct {
 	taskRepository repo.TaskRepository
+	activity       ActivityService
 }
 
-func NewTaskService(taskRepository repo.TaskRepository) TaskService {
-	return &taskService{taskRepository}
+func NewTaskService(taskRepository repo.TaskRepository, activity ActivityService) *taskService {
+	return &taskService{taskRepository, activity}
+}
+
+// logActivity records an audit entry; a logging failure never fails the
+// mutation it describes.
+func (s *taskService) logActivity(userID, entityID int, action, entity string, detail interface{}) {
+	if s.activity == nil {
+		return
+	}
+	entry := model.ActivityLog{
+		UserID:   userID,
+		Entity:   entity,
+		EntityID: entityID,
+		Action:   action,
+		Detail:   snapshot(detail),
+	}
+	_ = s.activity.Append(entry)
+}
+
+// snapshot renders the new state of an entity as JSON for the audit log.
+func snapshot(v interface{}) string {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }
 
 func (c *taskService) Store(task *model.Task) error {
@@ -42,24 +69,27 @@ func (c *taskService) Store(task *model.Task) error {
 		return err
 	}
 
+	c.logActivity(task.UserID, task.ID, "created", "task", task)
 	return nil
 }
 
-func (s *taskService) Update(task *model.Task) error {
+func (s *taskService) Update(userID int, task *model.Task) error {
 	err := s.taskRepository.Update(task)
 	if err != nil {
 		return err
 	}
 
+	s.logActivity(userID, task.ID, "updated", "task", task)
 	return nil
 }
 
-func (s *taskService) Delete(id int) error {
+func (s *taskService) Delete(userID int, id int) error {
 	err := s.taskRepository.Delete(id)
 	if err != nil {
 		return err
 	}
 
+	s.logActivity(userID, id, "deleted", "task", nil)
 	return nil
 }
 

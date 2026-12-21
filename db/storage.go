@@ -40,6 +40,10 @@ type Storage interface {
 	ReplaceStudyBlocks(userID int, blocks []model.StudyBlock) error
 	GetStudyBlocks(userID int) ([]model.StudyBlock, error)
 
+	// Activity log
+	AppendActivity(entry model.ActivityLog) error
+	GetActivity(userID int, limit int) ([]model.ActivityLog, error)
+
 	// Lifecycle
 	CloseDB() error
 }

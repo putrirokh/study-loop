@@ -47,7 +47,10 @@ func (ct *categoryAPI) AddCategory(c *gin.Context) {
 		return
 	}
 
-	err := ct.categoryService.Store(&newCategory)
+	// The audit trail needs the acting user (see ADR-0006).
+	userID, _ := c.Get("id")
+
+	err := ct.categoryService.Store(userID.(int), &newCategory)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		return
@@ -85,7 +88,8 @@ func (ct *categoryAPI) UpdateCategory(c *gin.Context) {
 	}
 
 	updatedCategory.ID = categoryID
-	if err := ct.categoryService.Update(categoryID, updatedCategory); err != nil {
+	userID, _ := c.Get("id")
+	if err := ct.categoryService.Update(userID.(int), categoryID, updatedCategory); err != nil {
 		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		return
 	}
@@ -113,7 +117,8 @@ func (ct *categoryAPI) DeleteCategory(c *gin.Context) {
 		return
 	}
 
-	if err := ct.categoryService.Delete(categoryID); err != nil {
+	userID, _ := c.Get("id")
+	if err := ct.categoryService.Delete(userID.(int), categoryID); err != nil {
 		c.JSON(http.StatusInternalServerError, model.ErrorResponse{Error: err.Error()})
 		return
 	}

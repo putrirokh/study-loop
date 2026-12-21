@@ -74,6 +74,10 @@ func InitDBPath(path string) (*Data, error) {
 		if err != nil {
 			return fmt.Errorf("create blocks bucket: %v", err)
 		}
+		_, err = tx.CreateBucketIfNotExists([]byte("Activity"))
+		if err != nil {
+			return fmt.Errorf("create activity bucket: %v", err)
+		}
 		return nil
 	})
 	if err != nil {
@@ -295,6 +299,62 @@ func (data *Data) GetStudyBlocks(userID int) ([]model.StudyBlock, error) {
 		})
 	})
 	return blocks, err
+}
+
+// AppendActivity stores one audit entry under a new sequence key.
+func (data *Data) AppendActivity(entry model.ActivityLog) error {
+	return data.DB.Update(func(tx *bbolt.Tx) error {
+		b := tx.Bucket([]byte("Activity"))
+		if b == nil {
+			return fmt.Errorf("activity bucket not found")
+		}
+		maxID := int64(0)
+		err := b.ForEach(func(k, _ []byte) error {
+			if id := int64(btoi(k)); id > maxID {
+				maxID = id
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		maxID++
+		entry.ID = maxID
+		if entry.CreatedAt.IsZero() {
+			entry.CreatedAt = time.Now()
+		}
+		v, err := json.Marshal(entry)
+		if err != nil {
+			return err
+		}
+		return b.Put(itob(int(maxID)), v)
+	})
+}
+
+// GetActivity returns the user's most recent entries, newest first.
+func (data *Data) GetActivity(userID int, limit int) ([]model.ActivityLog, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	var out []model.ActivityLog
+	err := data.DB.View(func(tx *bbolt.Tx) error {
+		b := tx.Bucket([]byte("Activity"))
+		if b == nil {
+			return fmt.Errorf("activity bucket not found")
+		}
+		c := b.Cursor()
+		for k, v := c.Last(); k != nil && len(out) < limit; k, v = c.Prev() {
+			var e model.ActivityLog
+			if err := json.Unmarshal(v, &e); err != nil {
+				continue // skip bad records
+			}
+			if e.UserID == userID {
+				out = append(out, e)
+			}
+		}
+		return nil
+	})
+	return out, err
 }
 
 func (data *Data) Reset() error {

@@ -1085,6 +1085,11 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 						apiServer.ServeHTTP(w, r)
 						Expect(w.Code).To(Equal(http.StatusOK))
 						Expect(w.Body.String()).To(ContainSubstring("UI task"))
+						// Regression guard: a form-created task must have a
+						// real status — badge "todo" and a working Start
+						// button, not an empty badge with no actions.
+						Expect(w.Body.String()).To(ContainSubstring("badge todo"))
+						Expect(w.Body.String()).To(ContainSubstring("/app/tasks/6/start"))
 
 						// Complete fixture task 1 through the row button.
 						r, _ = http.NewRequest("POST", "/app/tasks/1/complete", nil)

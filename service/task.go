@@ -64,6 +64,13 @@ func snapshot(v interface{}) string {
 }
 
 func (c *taskService) Store(task *model.Task) error {
+	// Defensive default: a task must never reach the database without a
+	// status. Handlers normalize their own input; this covers every
+	// caller (ADR-0006).
+	if task.Status == "" {
+		task.Status = domain.StatusTodo
+	}
+
 	err := c.taskRepository.Store(task)
 	if err != nil {
 		return err

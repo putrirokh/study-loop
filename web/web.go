@@ -298,6 +298,7 @@ func (h *Handler) addTask(c *gin.Context) {
 		Title:           title,
 		Deadline:        deadline,
 		Priority:        priority,
+		Status:          domain.StatusTodo, // form-created tasks start in Todo
 		CategoryID:      categoryID,
 		UserID:          userID, // owner from the session, never the form
 		EstimateMinutes: estimate,

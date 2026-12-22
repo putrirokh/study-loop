@@ -1,6 +1,7 @@
 # Local development database (bbolt)
 file.db
 file.db.lock
+test-study.db
 
 # Environment / secrets
 .env

@@ -19,6 +19,7 @@
 			<td>
 				<div class="actions">
 					{{if .CanStart}}<button class="secondary" hx-post="/app/tasks/{{.ID}}/start" hx-target="#task-list" hx-swap="outerHTML">Start</button>{{end}}
+					{{if .CanRestart}}<button class="ghost" hx-post="/app/tasks/{{.ID}}/restart" hx-target="#task-list" hx-swap="outerHTML">Back to todo</button>{{end}}
 					{{if .CanComplete}}<button class="secondary" hx-post="/app/tasks/{{.ID}}/complete" hx-target="#task-list" hx-swap="outerHTML">Mark done</button>{{end}}
 					{{if .CanArchive}}<button class="ghost" hx-post="/app/tasks/{{.ID}}/archive" hx-target="#task-list" hx-swap="outerHTML">Archive</button>{{end}}
 					<button class="danger" hx-post="/app/tasks/{{.ID}}/delete" hx-confirm="Delete this task permanently? This cannot be undone." hx-target="#task-list" hx-swap="outerHTML">Delete</button>

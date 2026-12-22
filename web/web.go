@@ -206,6 +206,7 @@ type TaskView struct {
 	CanStart     bool
 	CanComplete  bool
 	CanArchive   bool
+	CanRestart   bool
 }
 
 type TaskListData struct {
@@ -238,6 +239,7 @@ func buildTaskViews(tasks []model.Task, categories []model.Category) []TaskView 
 			CanStart:     t.Status != domain.StatusInProgress && domain.CanTransition(t.Status, domain.StatusInProgress),
 			CanComplete:  t.Status != domain.StatusCompleted && domain.CanTransition(t.Status, domain.StatusCompleted),
 			CanArchive:   t.Status != domain.StatusArchived && domain.CanTransition(t.Status, domain.StatusArchived),
+			CanRestart:   t.Status != domain.StatusTodo && domain.CanTransition(t.Status, domain.StatusTodo),
 		})
 	}
 	return views
@@ -340,6 +342,8 @@ func (h *Handler) taskAction(c *gin.Context) {
 	switch c.Param("action") {
 	case "start":
 		newStatus = domain.StatusInProgress
+	case "restart":
+		newStatus = domain.StatusTodo
 	case "complete":
 		newStatus = domain.StatusCompleted
 	case "archive":

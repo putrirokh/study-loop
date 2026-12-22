@@ -51,6 +51,10 @@ func SetCookie(mux *gin.Engine) *http.Cookie {
 
 // api -> service -> repository -> db
 
+// testDBPath keeps the suite on its own bbolt file so it never wipes
+// a manually-run server's database, and both can run simultaneously.
+const testDBPath = "test-study.db"
+
 var _ = Describe("Task Tracker Plus", Ordered, func() {
 	var apiServer *gin.Engine
 
@@ -78,9 +82,9 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 	BeforeEach(func() {
 		gin.SetMode(gin.ReleaseMode) //release
 
-		os.Remove("file.db")
+		os.Remove(testDBPath)
 
-		filebasedDb, err = filebased.InitDB()
+		filebasedDb, err = filebased.InitDBPath(testDBPath)
 
 		Expect(err).ShouldNot(HaveOccurred())
 

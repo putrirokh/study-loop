@@ -1,8 +1,9 @@
 # StudyLoop
 
-A task & study-schedule API for students, written in Go. Track tasks, organize
-them into categories, and — coming soon — let the planner distribute your study
-time across your week automatically.
+A task & study-schedule app for students, written in Go. Track tasks,
+organize them into categories, and let the planner distribute your study
+time across your week automatically — through a built-in web UI or the
+JSON API.
 
 [![CI](https://github.com/putrirokh/study-loop/actions/workflows/ci.yml/badge.svg)](https://github.com/putrirokh/study-loop/actions/workflows/ci.yml)
 
@@ -20,6 +21,8 @@ time across your week automatically.
   - `file` — bbolt embedded key-value database, zero dependencies (default)
   - `postgres` — PostgreSQL via GORM, schema auto-migrated at startup
 - **Docker Compose** for one-command startup, **GitHub Actions** CI
+- **Built-in web UI** — server-rendered Go templates + htmx, embedded in
+  the binary (login, dashboard, planner calendar, stats, activity)
 - Interactive **OpenAPI docs** at `/swagger/index.html` (swaggo)
 
 ## Quick start
@@ -29,6 +32,9 @@ Zero dependencies (bbolt file database):
 ```bash
 go run .
 ```
+
+Then open **http://localhost:8080** — register an account and start
+planning. The JSON API lives under `/api/v1` ([docs](#api)).
 
 With PostgreSQL (and MailHog) via Docker:
 
@@ -119,6 +125,6 @@ lint on every push.
 - ~~**v0.4** — task state machine, analytics, optimistic locking,
   **study planner** (auto-distributes study blocks before deadlines),
   activity log~~ ✅
-- **v0.5** — web UI (server-rendered Go + htmx): dashboard, planner
-  calendar, stats
+- ~~**v0.5** — web UI (server-rendered Go + htmx): dashboard, planner
+  calendar, stats~~ ✅
 - **v0.6** — deadline-reminder worker, live updates, metrics, deployed demo

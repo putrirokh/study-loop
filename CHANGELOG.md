@@ -5,6 +5,34 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+The UI release: a clickable, server-rendered interface that ships in
+the same binary.
+
+### Added
+- Web UI in `web/` (html/template + vendored htmx, all embedded):
+  login/register pages, dashboard with stat cards, add-task form,
+  task table with status filter tabs and per-row lifecycle buttons,
+  study-planner panel with day-grouped blocks and unplanned warnings,
+  recent-activity feed.
+- Status-only updates flow through `domain.ApplyUpdate`, keeping the
+  state machine and version bump in one place.
+- Five e2e specs cover login redirect, dashboard rendering, form task
+  creation, row transitions and filtered fragments.
+
+### Security
+- Session cookies are now host-only with `SameSite=Lax` — logout
+  reliably clears them and cross-site POSTs are blocked (the form-app
+  CSRF exposure). `COOKIE_DOMAIN` configuration was removed as a
+  result; the auth middleware redirects browsers to `/login` with a
+  `Location` header (ADR-0008).
+
+### Fixed
+- Embedded static assets 404'd without an `fs.Sub` prefix strip.
+
+[0.5.0]: https://github.com/putrirokh/study-loop/releases/tag/v0.5.0
+
 ## [0.4.0] - 2026-12-22
 
 The product release: behavior over time — lifecycle rules, analytics,

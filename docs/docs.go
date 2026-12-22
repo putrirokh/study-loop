@@ -328,6 +328,37 @@ const docTemplate = `{
                 }
             }
         },
+        "/events": {
+            "get": {
+                "security": [
+                    {
+                        "session_token": []
+                    }
+                ],
+                "description": "Server-Sent Events: emits a ` + "`" + `refresh` + "`" + ` event whenever tasks or categories change; sends a heartbeat comment every 15 seconds.",
+                "produces": [
+                    "text/plain"
+                ],
+                "tags": [
+                    "events"
+                ],
+                "summary": "Live event stream",
+                "responses": {
+                    "200": {
+                        "description": "event stream",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/task/add": {
             "post": {
                 "security": [
@@ -1082,6 +1113,10 @@ const docTemplate = `{
                     "type": "integer",
                     "maximum": 5,
                     "minimum": 1
+                },
+                "reminded_at": {
+                    "description": "set when the deadline email went out",
+                    "type": "string"
                 },
                 "status": {
                     "description": "normalized + validated by internal/domain",

@@ -5,6 +5,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Public demo deployment (Render + Neon) — code and
+  [docs/deploy.md](docs/deploy.md) ready, link pending account setup.
+
+## [0.6.0] - 2026-12-22
+
+The "alive" release: background work, real-time updates, and a
+deployment path.
+
+### Added
+- Deadline reminder worker: tasks due within 24h get one email
+  (stdlib SMTP, MailHog in dev); `reminded_at` makes reminders
+  idempotent; failed sends retry on the next tick (ADR-0009).
+- Live updates: `GET /api/v1/events` streams Server-Sent Events on
+  task/category mutations with a 15s heartbeat; the dashboard
+  auto-refreshes its fragments via htmx — two tabs stay in sync
+  without reloading (ADR-0009).
+- Deployment: multi-container compose verified end-to-end (Postgres
+  driver's first live run), Render blueprint + `docs/deploy.md` for
+  the free-tier demo (Render + Neon).
+
+### Changed
+- Storage gains `GetUsers`/`GetUserByID`; tasks gain `reminded_at`.
+- Task and category services accept an events hub (nil-safe).
+
+[0.6.0]: https://github.com/putrirokh/study-loop/releases/tag/v0.6.0
+
 ## [0.5.0] - 2026-12-22
 
 The UI release: a clickable, server-rendered interface that ships in

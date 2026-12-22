@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: study-loop
+    env: docker
+    plan: free
+    healthCheckPath: /login
+    envVars:
+      - key: DB_DRIVER
+        value: postgres
+      - key: DATABASE_URL
+        sync: false # paste your Neon connection string in the dashboard
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: REMINDERS_ENABLED
+        value: "false"

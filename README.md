@@ -23,6 +23,8 @@ JSON API.
 - **Docker Compose** for one-command startup, **GitHub Actions** CI
 - **Built-in web UI** — server-rendered Go templates + htmx, embedded in
   the binary (login, dashboard, planner calendar, stats, activity)
+- **Alive**: deadline reminder emails (worker + SMTP), live updates via
+  Server-Sent Events — two tabs stay in sync
 - Interactive **OpenAPI docs** at `/swagger/index.html` (swaggo)
 
 ## Quick start
@@ -94,6 +96,7 @@ Interactive docs: **`/swagger/index.html`**.
 | DELETE | `/api/v1/category/delete/:id` | ✓ | delete a category |
 | GET | `/api/v1/category/list` | ✓ | all categories |
 | GET | `/api/v1/activity/list` | ✓ | the user's audit trail, newest first |
+| GET | `/api/v1/events` | ✓ | SSE stream — `refresh` event on every change |
 
 Errors use `{"error": "..."}`; successes use `{"message": "..."}` or the
 resource payload. Task fields: `title`, `deadline` (`YYYY-MM-DD`),
@@ -127,4 +130,7 @@ lint on every push.
   activity log~~ ✅
 - ~~**v0.5** — web UI (server-rendered Go + htmx): dashboard, planner
   calendar, stats~~ ✅
-- **v0.6** — deadline-reminder worker, live updates, metrics, deployed demo
+- ~~**v0.6** — deadline reminder worker, live updates (SSE), deployment
+  path~~ ✅ (public demo link pending Render/Neon account setup)
+- **v0.7** — UI completeness: category management page, task editing,
+  restart-to-todo, planner start date, isolated test database

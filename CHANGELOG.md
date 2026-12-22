@@ -5,8 +5,37 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-- Public demo deployment (Render + Neon) — code and
-  [docs/deploy.md](docs/deploy.md) ready, link pending account setup.
+- Public demo deployment (Render + Neon) — parked in
+  [BACKLOG.md](BACKLOG.md) with the account/setup steps in
+  [docs/deploy.md](docs/deploy.md).
+
+## [1.0.0] - 2026-12-22
+
+UI completeness: every management action is now clickable in the
+browser — the original roadmap is complete.
+
+### Added
+- Category management page: create, inline-rename and delete
+  categories; duplicate names rejected case-insensitively.
+- Inline task editing (title, deadline, priority, category, estimate)
+  via a prefilled row form; lifecycle status and ownership never
+  change through it.
+- "Back to todo" button on in-progress tasks.
+- Optional start date on the planner; past dates rejected with a
+  clear message.
+- Activity page with a limit selector (25–200) and dashboard nav
+  links to Categories and Activity.
+
+### Changed
+- The test suite runs on its own bbolt file (`test-study.db`) — test
+  runs no longer wipe a manually-run server's data, and tests can run
+  while the server is up.
+
+### Known limitation
+- Categories remain **global**: every user sees and manages the same
+  shared list (per-user categories is a backlog decision).
+
+[1.0.0]: https://github.com/putrirokh/study-loop/releases/tag/v1.0.0
 
 ## [0.6.0] - 2026-12-22
 

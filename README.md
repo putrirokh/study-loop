@@ -131,6 +131,8 @@ lint on every push.
 - ~~**v0.5** — web UI (server-rendered Go + htmx): dashboard, planner
   calendar, stats~~ ✅
 - ~~**v0.6** — deadline reminder worker, live updates (SSE), deployment
-  path~~ ✅ (public demo link pending Render/Neon account setup)
-- **v0.7** — UI completeness: category management page, task editing,
-  restart-to-todo, planner start date, isolated test database
+  path~~ ✅ (public demo link parked in [BACKLOG.md](BACKLOG.md))
+- ~~**v0.7** — UI completeness: category management page, task editing,
+  restart-to-todo, planner start date, isolated test database~~ ✅
+- **1.x backlog** — task search, collaboration, per-user categories,
+  password reset, charts (see [BACKLOG.md](BACKLOG.md))

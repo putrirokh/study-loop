@@ -19,6 +19,8 @@ generated `JWT_SECRET`, `COOKIE_SECURE=true`,
 
 ## Product features
 
+- Per-user categories (today the category list is global — every user
+  sees and manages the same shared list)
 - Task search (Postgres full-text + UI search box)
 - Collaboration: shared categories/projects, roles, comments — also
   forces the categories "global vs per-user" decision

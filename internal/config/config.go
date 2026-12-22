@@ -10,7 +10,6 @@ type Config struct {
 	DBDriver     string // "file" (bbolt) or "postgres"
 	DatabaseURL  string // postgres DSN, used when DBDriver=postgres
 	FileDBPath   string // bbolt file path, used when DBDriver=file
-	CookieDomain string // session cookie domain
 	CookieSecure bool   // set Secure on the session cookie (TLS only)
 }
 
@@ -22,7 +21,6 @@ func Defaults() *Config {
 		JwtSecret:    "secret-key",
 		DBDriver:     "file",
 		FileDBPath:   "file.db",
-		CookieDomain: "localhost",
 		CookieSecure: false,
 	}
 }
@@ -45,9 +43,6 @@ func Load() *Config {
 	}
 	if v := os.Getenv("FILE_DB_PATH"); v != "" {
 		cfg.FileDBPath = v
-	}
-	if v := os.Getenv("COOKIE_DOMAIN"); v != "" {
-		cfg.CookieDomain = v
 	}
 	if os.Getenv("COOKIE_SECURE") == "true" {
 		cfg.CookieSecure = true

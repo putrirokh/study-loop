@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
@@ -1016,6 +1017,91 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 						Expect(logs[0].EntityID).To(Equal(1))
 						Expect(logs[0].Action).To(Equal("updated"))
 						Expect(logs[0].Detail).To(ContainSubstring("Audited update"))
+					})
+				})
+			})
+
+			Describe("Web UI", func() {
+				formPost := func(path, body string) *httptest.ResponseRecorder {
+					r, _ := http.NewRequest("POST", path, strings.NewReader(body))
+					r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+					w := httptest.NewRecorder()
+					apiServer.ServeHTTP(w, r)
+					return w
+				}
+
+				When("opening the login page", func() {
+					It("should render the sign-in page", func() {
+						r, _ := http.NewRequest("GET", "/login", nil)
+						w := httptest.NewRecorder()
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+						Expect(w.Body.String()).To(ContainSubstring("StudyLoop"))
+					})
+				})
+
+				When("submitting the login form", func() {
+					It("should set the session cookie and redirect to the dashboard", func() {
+						w := formPost("/login", "email=test@mail.com&password=testing123")
+						Expect(w.Code).To(Equal(http.StatusSeeOther))
+						Expect(w.Header().Get("Location")).To(Equal("/"))
+						hasSession := false
+						for _, c := range w.Result().Cookies() {
+							if c.Name == "session_token" && c.Value != "" {
+								hasSession = true
+							}
+						}
+						Expect(hasSession).To(BeTrue())
+					})
+				})
+
+				When("visiting the dashboard without a session", func() {
+					It("should redirect to the login page", func() {
+						r, _ := http.NewRequest("GET", "/", nil)
+						w := httptest.NewRecorder()
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusSeeOther))
+						Expect(w.Header().Get("Location")).To(Equal("/login"))
+					})
+				})
+
+				When("using the dashboard with a session", func() {
+					It("should render pages and accept task form submissions", func() {
+						cookie := SetCookie(apiServer)
+
+						r, _ := http.NewRequest("GET", "/", nil)
+						r.AddCookie(cookie)
+						w := httptest.NewRecorder()
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+						Expect(w.Body.String()).To(ContainSubstring("Task 1"))
+
+						// Add a task through the form fragment.
+						r, _ = http.NewRequest("POST", "/app/tasks", strings.NewReader(
+							"title=UI+task&deadline=2027-02-01&priority=4&category_id=1&estimate_minutes=45"))
+						r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+						r.AddCookie(cookie)
+						w = httptest.NewRecorder()
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+						Expect(w.Body.String()).To(ContainSubstring("UI task"))
+
+						// Complete fixture task 1 through the row button.
+						r, _ = http.NewRequest("POST", "/app/tasks/1/complete", nil)
+						r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+						r.AddCookie(cookie)
+						w = httptest.NewRecorder()
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+						Expect(w.Body.String()).To(ContainSubstring("Completed"))
+
+						// The completed filter now shows task 1.
+						r, _ = http.NewRequest("GET", "/app/tasks?status=completed", nil)
+						r.AddCookie(cookie)
+						w = httptest.NewRecorder()
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+						Expect(w.Body.String()).To(ContainSubstring("Task 1"))
 					})
 				})
 			})

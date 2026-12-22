@@ -20,7 +20,7 @@ services:
       DB_DRIVER: postgres
       DATABASE_URL: postgres://studyloop:studyloop@db:5432/studyloop?sslmode=disable
       JWT_SECRET: change-me-in-production
-      COOKIE_DOMAIN: localhost
+      COOKIE_SECURE: "false"
     ports:
       - "8080:8080"
     depends_on:

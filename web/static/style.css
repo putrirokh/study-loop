@@ -1,0 +1,123 @@
+:root {
+	--bg: #f4f6fb;
+	--card: #ffffff;
+	--ink: #1c2433;
+	--muted: #67718a;
+	--line: #e3e8f2;
+	--accent: #3b5bdb;
+	--accent-soft: #e7ecfd;
+	--danger: #d6455b;
+	--ok: #2f9464;
+	--warn: #b7791f;
+	--radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+	line-height: 1.5;
+}
+
+/* ---- auth page ---- */
+.auth-body { display: grid; place-items: center; min-height: 100vh; }
+.auth-card { width: min(420px, 92vw); }
+.auth-card h1 { margin: 0 0 4px; font-size: 2rem; letter-spacing: -0.5px; }
+.tagline { color: var(--muted); margin-top: 0; }
+.error { color: var(--danger); background: #fdecef; padding: 8px 12px; border-radius: 8px; }
+.success { color: var(--ok); background: #e8f6ee; padding: 8px 12px; border-radius: 8px; }
+
+/* ---- layout ---- */
+nav.topbar {
+	background: var(--card);
+	border-bottom: 1px solid var(--line);
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 12px 24px;
+}
+nav.topbar .brand { font-weight: 700; font-size: 1.1rem; color: var(--accent); }
+nav.topbar .spacer { flex: 1; }
+
+main.wrap { max-width: 1040px; margin: 24px auto; padding: 0 16px; display: grid; gap: 24px; }
+
+.card {
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	padding: 20px;
+}
+.card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+
+/* ---- stats ---- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.stat .n { font-size: 1.7rem; font-weight: 700; }
+.stat .l { color: var(--muted); font-size: 0.85rem; }
+
+/* ---- forms ---- */
+form label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+form input, form select {
+	display: block;
+	width: 100%;
+	margin-top: 2px;
+	padding: 8px 10px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	font: inherit;
+	background: #fff;
+}
+form.inline { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+form.inline label { margin: 0; }
+form.inline input { width: 120px; }
+button {
+	font: inherit;
+	padding: 8px 14px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--accent);
+	color: #fff;
+	cursor: pointer;
+}
+button.secondary { background: var(--accent-soft); color: var(--accent); }
+button.danger { background: #fdecef; color: var(--danger); }
+button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+button:hover { filter: brightness(0.96); }
+
+/* ---- task table ---- */
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tr.overdue td.title { color: var(--danger); }
+.badge {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 99px;
+	font-size: 0.78rem;
+	font-weight: 600;
+	background: var(--line);
+}
+.badge.todo { background: #eef1f8; color: var(--muted); }
+.badge.in-progress { background: var(--accent-soft); color: var(--accent); }
+.badge.completed { background: #e8f6ee; color: var(--ok); }
+.badge.archived { background: #f0eae2; color: var(--warn); }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+
+.empty, .warn { color: var(--muted); font-style: italic; }
+.warn { color: var(--warn); }
+
+/* ---- planner ---- */
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.day { background: var(--accent-soft); border-radius: var(--radius); padding: 10px 12px; }
+.day h3 { margin: 0 0 4px; font-size: 0.9rem; }
+.day .total { color: var(--accent); font-weight: 700; font-size: 0.8rem; margin: 0 0 6px; }
+.day ul { margin: 0; padding-left: 16px; font-size: 0.85rem; }
+
+/* ---- activity ---- */
+.feed p { margin: 6px 0; color: var(--muted); font-size: 0.88rem; }
+.feed .badge { margin-right: 6px; }

@@ -24,6 +24,7 @@ import (
 	"github.com/putrirokh/study-loop/model"
 	repo "github.com/putrirokh/study-loop/repository"
 	"github.com/putrirokh/study-loop/service"
+	"github.com/putrirokh/study-loop/web"
 )
 
 type APIHandler struct {
@@ -136,10 +137,15 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 	categoryService := service.NewCategoryService(categoryRepo, activityService)
 	taskService := service.NewTaskService(taskRepo, activityService)
 
-	userAPIHandler := api.NewUserAPI(userService, cfg.CookieDomain, cfg.CookieSecure)
+	userAPIHandler := api.NewUserAPI(userService, cfg.CookieSecure)
 	categoryAPIHandler := api.NewCategoryAPI(categoryService)
 	taskAPIHandler := api.NewTaskAPI(taskService)
 	activityAPIHandler := api.NewActivityAPI(activityService)
+
+	webHandler, err := web.New(userService, taskService, categoryService, activityService)
+	if err != nil {
+		panic(err)
+	}
 
 	apiHandler := APIHandler{
 		UserAPIHandler:     userAPIHandler,
@@ -185,6 +191,9 @@ func RunServer(gin *gin.Engine, store db.Storage, cfg *config.Config) *gin.Engin
 		activity.Use(middleware.Auth())
 		activity.GET("/list", apiHandler.ActivityAPIHandler.List)
 	}
+
+	// Server-rendered UI (pages + htmx fragments).
+	webHandler.Register(gin)
 
 	return gin
 }

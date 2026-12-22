@@ -1,0 +1,8 @@
+{{define "activity"}}
+<div class="feed">
+	{{range .}}
+	<p><span class="badge {{.Action}}">{{.Action}}</span> {{.Entity}} — {{.When}}</p>
+	{{end}}
+	{{if not .}}<p class="empty">No activity yet.</p>{{end}}
+</div>
+{{end}}

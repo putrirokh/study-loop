@@ -14,11 +14,12 @@ func Auth() gin.HandlerFunc {
 	return gin.HandlerFunc(func(ctx *gin.Context) {
 		cookie, err := ctx.Request.Cookie("session_token")
 		if err != nil {
-			// JSON API clients get 401; browser navigations get redirected
-			// to the login flow (see ADR-0001).
+			// JSON API clients get 401; browser navigations get
+			// redirected to the login page (see ADR-0001).
 			if strings.Contains(ctx.GetHeader("Content-Type"), "application/json") {
 				ctx.AbortWithStatus(http.StatusUnauthorized)
 			} else {
+				ctx.Header("Location", "/login")
 				ctx.AbortWithStatus(http.StatusSeeOther)
 			}
 			return

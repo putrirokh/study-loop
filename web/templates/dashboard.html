@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>StudyLoop — dashboard</title>
+	<link rel="stylesheet" href="/static/style.css">
+	<script src="/static/htmx.min.js"></script>
+</head>
+<body>
+	<nav class="topbar">
+		<span class="brand">StudyLoop</span>
+		<span class="spacer"></span>
+		<form method="post" action="/logout" style="margin: 0;">
+			<button type="submit" class="ghost">Sign out</button>
+		</form>
+	</nav>
+
+	<main class="wrap">
+		<section class="stats">
+			<div class="stat"><div class="n">{{.Stats.Total}}</div><div class="l">tasks</div></div>
+			<div class="stat"><div class="n">{{.Stats.Open}}</div><div class="l">open</div></div>
+			<div class="stat"><div class="n">{{.Stats.Overdue}}</div><div class="l">overdue</div></div>
+			<div class="stat"><div class="n">{{.Stats.Rate30}}%</div><div class="l">done in 30 days</div></div>
+		</section>
+
+		<section class="card">
+			<h2>Add a task</h2>
+			<form class="inline" hx-post="/app/tasks" hx-target="#task-list" hx-swap="outerHTML">
+				<label>Title <input name="title" required maxlength="200"></label>
+				<label>Deadline <input type="date" name="deadline" required></label>
+				<label>Priority
+					<select name="priority">
+						<option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option>
+					</select>
+				</label>
+				<label>Category
+					<select name="category_id">
+						{{range .Categories}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+					</select>
+				</label>
+				<label>Estimate (min) <input type="number" name="estimate_minutes" value="60" min="15"></label>
+				<button type="submit">Add</button>
+			</form>
+		</section>
+
+		<section class="card">
+			<h2>Your tasks</h2>
+			{{template "tasks" .TaskList}}
+		</section>
+
+		<section class="card">
+			<h2>Study planner</h2>
+			{{template "planner" .Planner}}
+		</section>
+
+		<section class="card">
+			<h2>Recent activity</h2>
+			{{template "activity" .Activity}}
+		</section>
+	</main>
+</body>
+</html>

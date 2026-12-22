@@ -1,0 +1,489 @@
+// Package web serves StudyLoop's server-rendered UI: plain
+// html/template pages upgraded with htmx for partial updates. It reuses
+// the same services as the JSON API — the UI is just another client
+// (see ADR-0008).
+package web
+
+import (
+	"embed"
+	"fmt"
+	"html/template"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/putrirokh/study-loop/internal/domain"
+	"github.com/putrirokh/study-loop/middleware"
+	"github.com/putrirokh/study-loop/model"
+	"github.com/putrirokh/study-loop/service"
+)
+
+//go:embed templates
+var templateFS embed.FS
+
+//go:embed static
+var staticFS embed.FS
+
+type Handler struct {
+	users      service.UserService
+	tasks      service.TaskService
+	categories service.CategoryService
+	activity   service.ActivityService
+	tmpl       *template.Template
+}
+
+// New parses the embedded templates and returns the UI handler.
+func New(
+	users service.UserService,
+	tasks service.TaskService,
+	categories service.CategoryService,
+	activity service.ActivityService,
+) (*Handler, error) {
+	tmpl, err := template.ParseFS(templateFS,
+		"templates/*.html",
+		"templates/fragments/*.html",
+	)
+	if err != nil {
+		return nil, fmt.Errorf("parse templates: %w", err)
+	}
+	return &Handler{
+		users:      users,
+		tasks:      tasks,
+		categories: categories,
+		activity:   activity,
+		tmpl:       tmpl,
+	}, nil
+}
+
+// Register mounts the UI routes. Public pages (login/register) are on
+// the engine directly; everything else sits behind the session
+// middleware, which redirects browsers to /login when the cookie is
+// missing.
+func (h *Handler) Register(r *gin.Engine) {
+	r.StaticFS("/static", http.FS(staticFS))
+
+	r.GET("/login", h.loginPage)
+	r.POST("/login", h.loginSubmit)
+	r.POST("/register", h.registerSubmit)
+	r.POST("/logout", h.logout)
+
+	app := r.Group("/")
+	app.Use(middleware.Auth())
+	app.GET("/", h.dashboard)
+	app.GET("/app/tasks", h.tasksFragment)
+	app.POST("/app/tasks", h.addTask)
+	app.POST("/app/tasks/:id/:action", h.taskAction)
+	app.POST("/app/planner", h.generatePlanner)
+}
+
+func (h *Handler) render(c *gin.Context, name string, data any) {
+	c.Writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := h.tmpl.ExecuteTemplate(c.Writer, name, data); err != nil {
+		c.Status(http.StatusInternalServerError)
+	}
+}
+
+// ---- auth pages ----
+
+func (h *Handler) loginPage(c *gin.Context) {
+	h.render(c, "login.html", gin.H{})
+}
+
+func (h *Handler) loginSubmit(c *gin.Context) {
+	email := strings.TrimSpace(c.PostForm("email"))
+	password := c.PostForm("password")
+
+	token, err := h.users.Login(&model.User{Email: email, Password: password})
+	if err != nil {
+		h.render(c, "login.html", gin.H{"Error": "Wrong email or password."})
+		return
+	}
+
+	setSessionCookie(c.Writer, token, 3600)
+	c.Redirect(http.StatusSeeOther, "/")
+}
+
+func (h *Handler) registerSubmit(c *gin.Context) {
+	fullname := strings.TrimSpace(c.PostForm("fullname"))
+	email := strings.TrimSpace(c.PostForm("email"))
+	password := c.PostForm("password")
+
+	_, err := h.users.Register(&model.User{Fullname: fullname, Email: email, Password: password})
+	if err != nil {
+		h.render(c, "login.html", gin.H{"Error": friendlyRegisterError(err)})
+		return
+	}
+
+	h.render(c, "login.html", gin.H{"Success": "Account created — sign in below."})
+}
+
+func (h *Handler) logout(c *gin.Context) {
+	setSessionCookie(c.Writer, "", -1)
+	c.Redirect(http.StatusSeeOther, "/login")
+}
+
+func setSessionCookie(w http.ResponseWriter, value string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_token",
+		Value:    value,
+		Path:     "/",
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
+func friendlyRegisterError(err error) string {
+	switch {
+	case strings.Contains(err.Error(), "email already exists"):
+		return "That email is already registered — sign in instead."
+	case strings.Contains(err.Error(), "is empty"):
+		return "All fields are required."
+	default:
+		return "Could not create the account, please try again."
+	}
+}
+
+// ---- dashboard ----
+
+func (h *Handler) dashboard(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	stats, err := h.tasks.GetStats(userID)
+	if err != nil {
+		c.String(http.StatusInternalServerError, "could not load stats")
+		return
+	}
+
+	dashboard := gin.H{
+		"Stats": gin.H{
+			"Total":   stats.TotalTasks,
+			"Open":    stats.ByStatus[domain.StatusTodo] + stats.ByStatus[domain.StatusInProgress],
+			"Overdue": stats.Overdue,
+			"Rate30":  stats.CompletionRate30d,
+		},
+		"Categories": h.categoriesForForm(),
+		"TaskList":   h.buildTaskListData(userID, ""),
+		"Planner":    h.buildPlannerData(userID),
+		"Activity":   h.buildActivityData(userID, 10),
+	}
+	h.render(c, "dashboard.html", dashboard)
+}
+
+func (h *Handler) categoriesForForm() []model.Category {
+	categories, err := h.categories.GetList()
+	if err != nil {
+		return []model.Category{}
+	}
+	return categories
+}
+
+// ---- task fragments ----
+
+type TaskView struct {
+	ID           int
+	Title        string
+	CategoryName string
+	Deadline     string
+	Priority     int
+	Status       string
+	StatusClass  string
+	Overdue      bool
+	CanStart     bool
+	CanComplete  bool
+	CanArchive   bool
+}
+
+type TaskListData struct {
+	Tasks []TaskView
+	Error string
+}
+
+func statusClass(status string) string {
+	return strings.ReplaceAll(strings.ToLower(status), " ", "-")
+}
+
+func buildTaskViews(tasks []model.Task, categories []model.Category) []TaskView {
+	categoryNames := map[int]string{}
+	for _, cat := range categories {
+		categoryNames[cat.ID] = cat.Name
+	}
+
+	today := time.Now().Format("2006-01-02")
+	views := make([]TaskView, 0, len(tasks))
+	for _, t := range tasks {
+		views = append(views, TaskView{
+			ID:           t.ID,
+			Title:        t.Title,
+			CategoryName: categoryNames[t.CategoryID],
+			Deadline:     t.Deadline,
+			Priority:     t.Priority,
+			Status:       t.Status,
+			StatusClass:  statusClass(t.Status),
+			Overdue:      t.Deadline < today && t.Status != domain.StatusCompleted && t.Status != domain.StatusArchived,
+			CanStart:     t.Status != domain.StatusInProgress && domain.CanTransition(t.Status, domain.StatusInProgress),
+			CanComplete:  t.Status != domain.StatusCompleted && domain.CanTransition(t.Status, domain.StatusCompleted),
+			CanArchive:   t.Status != domain.StatusArchived && domain.CanTransition(t.Status, domain.StatusArchived),
+		})
+	}
+	return views
+}
+
+func (h *Handler) buildTaskListData(userID int, errMessage string) TaskListData {
+	tasks, err := h.tasks.GetList(userID)
+	if err != nil {
+		tasks = []model.Task{}
+	}
+	return TaskListData{Tasks: buildTaskViews(tasks, h.categoriesForForm()), Error: errMessage}
+}
+
+func (h *Handler) renderTasks(c *gin.Context, userID int, errMessage string) {
+	h.render(c, "tasks", h.buildTaskListData(userID, errMessage))
+}
+
+func (h *Handler) tasksFragment(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	data := h.buildTaskListData(userID, "")
+	if filter := c.Query("status"); filter != "" && filter != "all" {
+		status, err := domain.NormalizeStatus(filter)
+		if err != nil {
+			data.Error = err.Error()
+		} else {
+			filtered := make([]TaskView, 0, len(data.Tasks))
+			for _, v := range data.Tasks {
+				if v.Status == status {
+					filtered = append(filtered, v)
+				}
+			}
+			data.Tasks = filtered
+		}
+	}
+
+	h.render(c, "tasks", data)
+}
+
+func (h *Handler) addTask(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	title := strings.TrimSpace(c.PostForm("title"))
+	deadline := c.PostForm("deadline")
+	if title == "" || deadline == "" {
+		h.renderTasks(c, userID, "Title and deadline are required.")
+		return
+	}
+	if _, err := time.Parse("2006-01-02", deadline); err != nil {
+		h.renderTasks(c, userID, "Deadline must be a date (YYYY-MM-DD).")
+		return
+	}
+
+	priority, _ := strconv.Atoi(c.PostForm("priority"))
+	if priority < 1 || priority > 5 {
+		priority = 3
+	}
+	estimate, _ := strconv.Atoi(c.PostForm("estimate_minutes"))
+	if estimate < 0 {
+		estimate = 0
+	}
+	categoryID, _ := strconv.Atoi(c.PostForm("category_id"))
+
+	task := model.Task{
+		Title:           title,
+		Deadline:        deadline,
+		Priority:        priority,
+		CategoryID:      categoryID,
+		UserID:          userID, // owner from the session, never the form
+		EstimateMinutes: estimate,
+	}
+	if err := h.tasks.Store(&task); err != nil {
+		h.renderTasks(c, userID, "Could not save the task.")
+		return
+	}
+
+	h.renderTasks(c, userID, "")
+}
+
+// taskAction handles the per-row buttons: start / complete / archive /
+// delete, then re-renders the list.
+func (h *Handler) taskAction(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+
+	existing, err := h.tasks.GetByID(id)
+	if err != nil || existing.UserID != userID {
+		// Hide other users' tasks behind a uniform 404.
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	var newStatus string
+	switch c.Param("action") {
+	case "start":
+		newStatus = domain.StatusInProgress
+	case "complete":
+		newStatus = domain.StatusCompleted
+	case "archive":
+		newStatus = domain.StatusArchived
+	case "delete":
+		if err := h.tasks.Delete(userID, id); err != nil {
+			h.renderTasks(c, userID, "Could not delete the task.")
+			return
+		}
+		h.renderTasks(c, userID, "")
+		return
+	default:
+		c.Status(http.StatusBadRequest)
+		return
+	}
+
+	updated, err := domain.ApplyUpdate(*existing, newStatus, time.Now())
+	if err != nil {
+		h.renderTasks(c, userID, err.Error())
+		return
+	}
+
+	if err := h.tasks.Update(userID, &updated); err != nil {
+		h.renderTasks(c, userID, "Could not update the task.")
+		return
+	}
+
+	h.renderTasks(c, userID, "")
+}
+
+// ---- planner fragment ----
+
+type BlockItem struct {
+	Title   string
+	Minutes int
+}
+
+type DayView struct {
+	Date         string
+	TotalMinutes int
+	Items        []BlockItem
+}
+
+type PlannerData struct {
+	Generated bool
+	ByDay     []DayView
+	Unplanned []string
+	Error     string
+}
+
+func (h *Handler) buildPlannerData(userID int) PlannerData {
+	blocks, err := h.tasks.ListStudyBlocks(userID)
+	if err != nil {
+		blocks = nil
+	}
+	if len(blocks) == 0 {
+		return PlannerData{}
+	}
+	return PlannerData{Generated: true, ByDay: groupBlocksByDay(h.tasks, userID, blocks)}
+}
+
+func groupBlocksByDay(tasks service.TaskService, userID int, blocks []model.StudyBlock) []DayView {
+	titles := map[int]string{}
+	if list, err := tasks.GetList(userID); err == nil {
+		for _, t := range list {
+			titles[t.ID] = t.Title
+		}
+	}
+
+	byDate := map[string]*DayView{}
+	var order []string
+	for _, b := range blocks {
+		day, ok := byDate[b.Date]
+		if !ok {
+			day = &DayView{Date: b.Date}
+			byDate[b.Date] = day
+			order = append(order, b.Date)
+		}
+		day.TotalMinutes += b.Minutes
+		title := titles[b.TaskID]
+		if title == "" {
+			title = fmt.Sprintf("task #%d", b.TaskID)
+		}
+		day.Items = append(day.Items, BlockItem{Title: title, Minutes: b.Minutes})
+	}
+
+	days := make([]DayView, 0, len(order))
+	for _, date := range order {
+		days = append(days, *byDate[date])
+	}
+	return days
+}
+
+func (h *Handler) generatePlanner(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	dailyMinutes, _ := strconv.Atoi(c.PostForm("daily_minutes"))
+	days, _ := strconv.Atoi(c.PostForm("days"))
+	req := model.PlannerRequest{DailyMinutes: dailyMinutes, Days: days}
+
+	if req.DailyMinutes <= 0 {
+		h.render(c, "planner", PlannerData{Error: "Daily minutes must be positive."})
+		return
+	}
+
+	resp, err := h.tasks.GeneratePlanner(userID, req)
+	if err != nil {
+		h.render(c, "planner", PlannerData{Error: "Could not generate the plan."})
+		return
+	}
+
+	data := h.buildPlannerData(userID)
+	data.Generated = true
+
+	// Show unplanned tasks by title, not bare IDs.
+	if len(resp.UnplannedTaskIDs) > 0 {
+		if list, err := h.tasks.GetList(userID); err == nil {
+			byID := map[int]model.Task{}
+			for _, t := range list {
+				byID[t.ID] = t
+			}
+			for _, id := range resp.UnplannedTaskIDs {
+				if t, ok := byID[id]; ok {
+					data.Unplanned = append(data.Unplanned, t.Title)
+				}
+			}
+		}
+	}
+
+	h.render(c, "planner", data)
+}
+
+// ---- activity fragment ----
+
+type ActivityView struct {
+	Action string
+	Entity string
+	When   string
+}
+
+func buildActivityData(entries []model.ActivityLog) []ActivityView {
+	views := make([]ActivityView, 0, len(entries))
+	for _, e := range entries {
+		views = append(views, ActivityView{
+			Action: e.Action,
+			Entity: e.Entity,
+			When:   e.CreatedAt.Format("Jan 2, 15:04"),
+		})
+	}
+	return views
+}
+
+func (h *Handler) buildActivityData(userID int, limit int) []ActivityView {
+	entries, err := h.activity.List(userID, limit)
+	if err != nil {
+		return []ActivityView{}
+	}
+	return buildActivityData(entries)
+}

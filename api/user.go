@@ -18,12 +18,11 @@ type UserAPI interface {
 
 type userAPI struct {
 	userService  service.UserService
-	cookieDomain string
 	cookieSecure bool
 }
 
-func NewUserAPI(userService service.UserService, cookieDomain string, cookieSecure bool) *userAPI {
-	return &userAPI{userService, cookieDomain, cookieSecure}
+func NewUserAPI(userService service.UserService, cookieSecure bool) *userAPI {
+	return &userAPI{userService, cookieSecure}
 }
 
 // Register creates a new account.
@@ -109,8 +108,18 @@ func (u *userAPI) Login(c *gin.Context) {
 		return
 	}
 
-	// Set JWT token as an httpOnly cookie named "session_token"
-	c.SetCookie("session_token", token, 3600, "/", u.cookieDomain, u.cookieSecure, true)
+	// Set the JWT as an httpOnly, SameSite=Lax session cookie. It is
+	// host-only (no Domain attribute) so logout can clear it reliably
+	// on any host (see ADR-0008).
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     "session_token",
+		Value:    token,
+		Path:     "/",
+		MaxAge:   3600,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   u.cookieSecure,
+	})
 
 	// Respond with success message
 	c.JSON(http.StatusOK, gin.H{"message": "login success"})

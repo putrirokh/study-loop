@@ -1,0 +1,26 @@
+{{define "planner"}}
+<div id="planner">
+	<form class="inline" hx-post="/app/planner" hx-target="#planner" hx-swap="outerHTML">
+		<label>Daily minutes <input type="number" name="daily_minutes" value="60" min="15" max="720"></label>
+		<label>Days <input type="number" name="days" value="14" min="1" max="365"></label>
+		<button type="submit">Generate plan</button>
+	</form>
+	{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+	{{if .ByDay}}
+	<div class="days">
+		{{range .ByDay}}
+		<div class="day">
+			<h3>{{.Date}}</h3>
+			<p class="total">{{.TotalMinutes}} min</p>
+			<ul>
+				{{range .Items}}<li>{{.Title}} — {{.Minutes}} min</li>{{end}}
+			</ul>
+		</div>
+		{{end}}
+	</div>
+	{{else if .Generated}}<p class="empty">Nothing to schedule — add tasks with future deadlines first.</p>{{end}}
+	{{if .Unplanned}}
+	<p class="warn">Couldn't fit before their deadlines: {{range $i, $t := .Unplanned}}{{if $i}}, {{end}}{{$t}}{{end}}</p>
+	{{end}}
+</div>
+{{end}}

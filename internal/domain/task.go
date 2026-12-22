@@ -6,6 +6,9 @@ package domain
 import (
 	"fmt"
 	"strings"
+	"time"
+
+	"github.com/putrirokh/study-loop/model"
 )
 
 // Canonical task statuses.
@@ -68,4 +71,30 @@ func CanTransition(from, to string) bool {
 // ErrInvalidTransition so handlers can detect it with errors.Is.
 func TransitionError(from, to string) error {
 	return fmt.Errorf("%w: %q -> %q", ErrInvalidTransition, from, to)
+}
+
+// ApplyUpdate returns a copy of the task with newStatus applied: the
+// transition is validated, the version is bumped, and completed_at is
+// maintained. Use it when the only change is the status (e.g. UI
+// action buttons); field-level updates keep their own merge logic.
+func ApplyUpdate(existing model.Task, newStatus string, now time.Time) (model.Task, error) {
+	if !CanTransition(existing.Status, newStatus) {
+		return model.Task{}, TransitionError(existing.Status, newStatus)
+	}
+
+	updated := existing
+	updated.Status = newStatus
+	updated.Version++
+
+	switch {
+	case newStatus == StatusCompleted && existing.Status != StatusCompleted:
+		t := now
+		updated.CompletedAt = &t
+	case existing.Status == StatusCompleted && newStatus != StatusCompleted:
+		updated.CompletedAt = nil
+	default:
+		updated.CompletedAt = existing.CompletedAt
+	}
+
+	return updated, nil
 }

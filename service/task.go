@@ -8,6 +8,7 @@ import (
 
 	"github.com/putrirokh/study-loop/db/filebased"
 	"github.com/putrirokh/study-loop/internal/domain"
+	"github.com/putrirokh/study-loop/internal/events"
 	"github.com/putrirokh/study-loop/internal/scheduler"
 	"github.com/putrirokh/study-loop/model"
 	repo "github.com/putrirokh/study-loop/repository"
@@ -32,10 +33,18 @@ type TaskService interface {
 type taskService struct {
 	taskRepository repo.TaskRepository
 	activity       ActivityService
+	hub            *events.Hub // nil-safe: nil simply means no live updates
 }
 
-func NewTaskService(taskRepository repo.TaskRepository, activity ActivityService) *taskService {
-	return &taskService{taskRepository, activity}
+func NewTaskService(taskRepository repo.TaskRepository, activity ActivityService, hub *events.Hub) *taskService {
+	return &taskService{taskRepository, activity, hub}
+}
+
+// notify tells live-update subscribers that task data changed.
+func (s *taskService) notify() {
+	if s.hub != nil {
+		s.hub.Publish(events.Event{Type: "refresh"})
+	}
 }
 
 // logActivity records an audit entry; a logging failure never fails the
@@ -77,6 +86,7 @@ func (c *taskService) Store(task *model.Task) error {
 	}
 
 	c.logActivity(task.UserID, task.ID, "created", "task", task)
+	c.notify()
 	return nil
 }
 
@@ -87,6 +97,7 @@ func (s *taskService) Update(userID int, task *model.Task) error {
 	}
 
 	s.logActivity(userID, task.ID, "updated", "task", task)
+	s.notify()
 	return nil
 }
 
@@ -97,6 +108,7 @@ func (s *taskService) Delete(userID int, id int) error {
 	}
 
 	s.logActivity(userID, id, "deleted", "task", nil)
+	s.notify()
 	return nil
 }
 

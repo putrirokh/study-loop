@@ -1,5 +1,5 @@
 {{define "activity"}}
-<div class="feed">
+<div id="activity" class="feed">
 	{{range .}}
 	<p><span class="badge {{.Action}}">{{.Action}}</span> {{.Phrase}} <span class="when">— {{.When}}</span></p>
 	{{end}}

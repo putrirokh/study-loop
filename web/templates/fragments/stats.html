@@ -1,0 +1,8 @@
+{{define "stats"}}
+<section id="stats" class="stats" aria-label="Your study statistics">
+	<div class="stat"><div class="n">{{.Total}}</div><div class="l">total tasks</div></div>
+	<div class="stat"><div class="n">{{.Open}}</div><div class="l">open tasks</div></div>
+	<div class="stat"><div class="n">{{.Overdue}}</div><div class="l">overdue</div></div>
+	<div class="stat"><div class="n">{{.Rate30}}%</div><div class="l">completed in 30 days</div></div>
+</section>
+{{end}}

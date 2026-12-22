@@ -17,12 +17,7 @@
 	</nav>
 
 	<main class="wrap">
-		<section class="stats" aria-label="Your study statistics">
-			<div class="stat"><div class="n">{{.Stats.Total}}</div><div class="l">total tasks</div></div>
-			<div class="stat"><div class="n">{{.Stats.Open}}</div><div class="l">open tasks</div></div>
-			<div class="stat"><div class="n">{{.Stats.Overdue}}</div><div class="l">overdue</div></div>
-			<div class="stat"><div class="n">{{.Stats.Rate30}}%</div><div class="l">completed in 30 days</div></div>
-		</section>
+		{{template "stats" .Stats}}
 
 		<section class="card">
 			<h2>Add a task</h2>
@@ -67,5 +62,19 @@
 			{{template "activity" .Activity}}
 		</section>
 	</main>
+
+	<script>
+		// Live updates: any task/category change anywhere re-renders the
+		// fragments this page shows (see ADR-0009).
+		if (window.EventSource && window.htmx) {
+			var stream = new EventSource('/api/v1/events');
+			stream.addEventListener('refresh', function () {
+				htmx.ajax('GET', '/app/stats', {target: '#stats', swap: 'outerHTML'});
+				htmx.ajax('GET', '/app/tasks', {target: '#task-list', swap: 'outerHTML'});
+				htmx.ajax('GET', '/app/planner', {target: '#planner', swap: 'outerHTML'});
+				htmx.ajax('GET', '/app/activity', {target: '#activity', swap: 'outerHTML'});
+			});
+		}
+	</script>
 </body>
 </html>

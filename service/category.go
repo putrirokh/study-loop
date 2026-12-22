@@ -1,6 +1,7 @@
 package service
 
 import (
+	"github.com/putrirokh/study-loop/internal/events"
 	"github.com/putrirokh/study-loop/model"
 	repo "github.com/putrirokh/study-loop/repository"
 )
@@ -16,10 +17,18 @@ type CategoryService interface {
 type categoryService struct {
 	categoryRepository repo.CategoryRepository
 	activity           ActivityService
+	hub                *events.Hub
 }
 
-func NewCategoryService(categoryRepository repo.CategoryRepository, activity ActivityService) *categoryService {
-	return &categoryService{categoryRepository, activity}
+func NewCategoryService(categoryRepository repo.CategoryRepository, activity ActivityService, hub *events.Hub) *categoryService {
+	return &categoryService{categoryRepository, activity, hub}
+}
+
+// notify tells live-update subscribers that category data changed.
+func (c *categoryService) notify() {
+	if c.hub != nil {
+		c.hub.Publish(events.Event{Type: "refresh"})
+	}
 }
 
 // logActivity records an audit entry; a logging failure never fails the
@@ -45,6 +54,7 @@ func (c *categoryService) Store(userID int, category *model.Category) error {
 	}
 
 	c.logActivity(userID, category.ID, "created", category)
+	c.notify()
 	return nil
 }
 
@@ -55,6 +65,7 @@ func (c *categoryService) Update(userID int, id int, category model.Category) er
 	}
 
 	c.logActivity(userID, id, "updated", category)
+	c.notify()
 	return nil
 }
 
@@ -65,6 +76,7 @@ func (c *categoryService) Delete(userID int, id int) error {
 	}
 
 	c.logActivity(userID, id, "deleted", nil)
+	c.notify()
 	return nil
 }
 

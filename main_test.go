@@ -2,18 +2,22 @@ package main_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
-	main "github.com/putrirokh/study-loop"
-	"github.com/putrirokh/study-loop/db/filebased"
-	"github.com/putrirokh/study-loop/middleware"
-	"github.com/putrirokh/study-loop/model"
-	repo "github.com/putrirokh/study-loop/repository"
-	"github.com/putrirokh/study-loop/service"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
+	"time"
+
+	main "github.com/putrirokh/study-loop"
+	"github.com/putrirokh/study-loop/db/filebased"
+	"github.com/putrirokh/study-loop/internal/events"
+	"github.com/putrirokh/study-loop/middleware"
+	"github.com/putrirokh/study-loop/model"
+	repo "github.com/putrirokh/study-loop/repository"
+	"github.com/putrirokh/study-loop/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
@@ -93,8 +97,9 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 
 		userService = service.NewUserService(userRepo)
 		activityService := service.NewActivityService(activityRepo)
-		categoryService = service.NewCategoryService(categoryRepo, activityService)
-		taskService = service.NewTaskService(taskRepo, activityService)
+		hub := events.New()
+		categoryService = service.NewCategoryService(categoryRepo, activityService, hub)
+		taskService = service.NewTaskService(taskRepo, activityService, hub)
 
 		Expect(err).ShouldNot(HaveOccurred())
 
@@ -1108,6 +1113,44 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 						Expect(w.Code).To(Equal(http.StatusOK))
 						Expect(w.Body.String()).To(ContainSubstring("Task 1"))
 					})
+				})
+			})
+
+			Describe("Events", func() {
+				It("should push a refresh event to open streams when a task changes", func() {
+					cookie := SetCookie(apiServer)
+
+					req, _ := http.NewRequest("GET", "/api/v1/events", nil)
+					req.AddCookie(cookie)
+					streamCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+					defer cancel()
+					req = req.WithContext(streamCtx)
+
+					w := httptest.NewRecorder()
+					streamDone := make(chan struct{})
+					go func() {
+						defer close(streamDone)
+						apiServer.ServeHTTP(w, req)
+					}()
+
+					// Give the stream a moment to subscribe, then mutate.
+					time.Sleep(200 * time.Millisecond)
+
+					taskBody := `{"title":"SSE task","deadline":"2027-02-01","priority":3,"status":"todo","category_id":1}`
+					r, _ := http.NewRequest("POST", "/api/v1/task/add", strings.NewReader(taskBody))
+					r.Header.Set("Content-Type", "application/json")
+					r.AddCookie(cookie)
+					ww := httptest.NewRecorder()
+					apiServer.ServeHTTP(ww, r)
+					Expect(ww.Code).To(Equal(http.StatusOK))
+
+					select {
+					case <-streamDone:
+						// handler returned early
+					case <-streamCtx.Done():
+						// timeout — either way, inspect what we received
+					}
+					Expect(w.Body.String()).To(ContainSubstring("event: refresh"))
 				})
 			})
 		})

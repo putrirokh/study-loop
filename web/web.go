@@ -80,7 +80,10 @@ func (h *Handler) Register(r *gin.Engine) {
 	app.GET("/app/tasks", h.tasksFragment)
 	app.POST("/app/tasks", h.addTask)
 	app.POST("/app/tasks/:id/:action", h.taskAction)
+	app.GET("/app/planner", h.plannerFragment)
 	app.POST("/app/planner", h.generatePlanner)
+	app.GET("/app/stats", h.statsFragment)
+	app.GET("/app/activity", h.activityFragment)
 }
 
 func (h *Handler) render(c *gin.Context, name string, data any) {
@@ -156,25 +159,29 @@ func friendlyRegisterError(err error) string {
 func (h *Handler) dashboard(c *gin.Context) {
 	userID := c.MustGet("id").(int)
 
-	stats, err := h.tasks.GetStats(userID)
-	if err != nil {
-		c.String(http.StatusInternalServerError, "could not load stats")
-		return
-	}
-
 	dashboard := gin.H{
-		"Stats": gin.H{
-			"Total":   stats.TotalTasks,
-			"Open":    stats.ByStatus[domain.StatusTodo] + stats.ByStatus[domain.StatusInProgress],
-			"Overdue": stats.Overdue,
-			"Rate30":  stats.CompletionRate30d,
-		},
+		"Stats":      h.statsData(userID),
 		"Categories": h.categoriesForForm(),
 		"TaskList":   h.buildTaskListData(userID, ""),
 		"Planner":    h.buildPlannerData(userID),
 		"Activity":   h.buildActivityData(userID, 10),
 	}
 	h.render(c, "dashboard.html", dashboard)
+}
+
+// statsData builds the numbers behind the stat cards (shared by the
+// dashboard page and the /app/stats fragment the live updates refresh).
+func (h *Handler) statsData(userID int) gin.H {
+	stats, err := h.tasks.GetStats(userID)
+	if err != nil {
+		return gin.H{"Total": 0, "Open": 0, "Overdue": 0, "Rate30": 0.0}
+	}
+	return gin.H{
+		"Total":   stats.TotalTasks,
+		"Open":    stats.ByStatus[domain.StatusTodo] + stats.ByStatus[domain.StatusInProgress],
+		"Overdue": stats.Overdue,
+		"Rate30":  stats.CompletionRate30d,
+	}
 }
 
 func (h *Handler) categoriesForForm() []model.Category {
@@ -463,6 +470,23 @@ func (h *Handler) generatePlanner(c *gin.Context) {
 	}
 
 	h.render(c, "planner", data)
+}
+
+// Fragment endpoints for live updates: the dashboard subscribes to the
+// SSE stream and re-fetches these when data changes (see ADR-0009).
+func (h *Handler) statsFragment(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+	h.render(c, "stats", h.statsData(userID))
+}
+
+func (h *Handler) plannerFragment(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+	h.render(c, "planner", h.buildPlannerData(userID))
+}
+
+func (h *Handler) activityFragment(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+	h.render(c, "activity", h.buildActivityData(userID, 10))
 }
 
 // ---- activity fragment ----

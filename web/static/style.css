@@ -110,6 +110,8 @@ tr.overdue td.title { color: var(--danger); }
 
 .empty, .warn { color: var(--muted); font-style: italic; }
 .warn { color: var(--warn); }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 8px 0 0; }
+.when { color: var(--muted); }
 
 /* ---- planner ---- */
 .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }

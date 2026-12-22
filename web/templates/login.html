@@ -10,23 +10,35 @@
 	<main class="auth-card">
 		<h1>StudyLoop</h1>
 		<p class="tagline">Plan your study time before your deadlines do.</p>
-		{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
-		{{if .Success}}<p class="success">{{.Success}}</p>{{end}}
+		{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+		{{if .Success}}<p class="success" role="status">{{.Success}}</p>{{end}}
 		<section class="card" style="margin-bottom: 16px;">
 			<h2>Sign in</h2>
 			<form method="post" action="/login">
-				<label>Email <input type="email" name="email" required></label>
-				<label>Password <input type="password" name="password" required></label>
+				<label for="login-email">Email
+					<input id="login-email" type="email" name="email" required autocomplete="email">
+				</label>
+				<label for="login-password">Password
+					<input id="login-password" type="password" name="password" required autocomplete="current-password">
+				</label>
 				<button type="submit">Sign in</button>
 			</form>
 		</section>
 		<section class="card">
-			<h2>Create an account</h2>
+			<h2>New here?</h2>
+			<p class="hint" style="margin-top: 0;">Create a free account — no email confirmation needed.</p>
 			<form method="post" action="/register">
-				<label>Full name <input name="fullname" required></label>
-				<label>Email <input type="email" name="email" required></label>
-				<label>Password <input type="password" name="password" required minlength="8"></label>
-				<button type="submit" class="secondary">Register</button>
+				<label for="reg-name">Full name
+					<input id="reg-name" name="fullname" required autocomplete="name">
+				</label>
+				<label for="reg-email">Email
+					<input id="reg-email" type="email" name="email" required autocomplete="email">
+				</label>
+				<label for="reg-password">Password
+					<input id="reg-password" type="password" name="password" required minlength="8" autocomplete="new-password" aria-describedby="reg-password-hint">
+				</label>
+				<p class="hint" id="reg-password-hint">At least 8 characters.</p>
+				<button type="submit" class="secondary">Create account</button>
 			</form>
 		</section>
 	</main>

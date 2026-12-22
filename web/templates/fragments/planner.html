@@ -1,11 +1,16 @@
 {{define "planner"}}
 <div id="planner">
 	<form class="inline" hx-post="/app/planner" hx-target="#planner" hx-swap="outerHTML">
-		<label>Daily minutes <input type="number" name="daily_minutes" value="60" min="15" max="720"></label>
-		<label>Days <input type="number" name="days" value="14" min="1" max="365"></label>
-		<button type="submit">Generate plan</button>
+		<label for="planner-minutes">Minutes per day
+			<input id="planner-minutes" type="number" name="daily_minutes" value="60" min="15" max="720">
+		</label>
+		<label for="planner-days">Plan length (days)
+			<input id="planner-days" type="number" name="days" value="14" min="1" max="365">
+		</label>
+		<button type="submit">Create study plan</button>
 	</form>
-	{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+	<p class="hint">Blocks are spread across days until each task's estimate is used up or its deadline passes. Creating a new plan replaces the previous one.</p>
+	{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
 	{{if .ByDay}}
 	<div class="days">
 		{{range .ByDay}}
@@ -18,9 +23,9 @@
 		</div>
 		{{end}}
 	</div>
-	{{else if .Generated}}<p class="empty">Nothing to schedule — add tasks with future deadlines first.</p>{{end}}
+	{{else if .Generated}}<p class="empty">Nothing to schedule — unfinished tasks need a future deadline to be planned.</p>{{end}}
 	{{if .Unplanned}}
-	<p class="warn">Couldn't fit before their deadlines: {{range $i, $t := .Unplanned}}{{if $i}}, {{end}}{{$t}}{{end}}</p>
+	<p class="warn">These don't fit before their deadlines: {{range $i, $t := .Unplanned}}{{if $i}}, {{end}}{{$t}}{{end}}. Try more minutes per day, a longer horizon, or later deadlines.</p>
 	{{end}}
 </div>
 {{end}}

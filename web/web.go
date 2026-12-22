@@ -468,9 +468,24 @@ func (h *Handler) generatePlanner(c *gin.Context) {
 // ---- activity fragment ----
 
 type ActivityView struct {
-	Action string
-	Entity string
+	Action string // created | updated | deleted (drives the badge)
+	Phrase string // human sentence: "Added a task", "Deleted a category"
 	When   string
+}
+
+// activityPhrase turns the raw action + entity into a short sentence a
+// person can read without knowing the data model.
+func activityPhrase(e model.ActivityLog) string {
+	verb := "Changed"
+	switch e.Action {
+	case "created":
+		verb = "Added"
+	case "updated":
+		verb = "Updated"
+	case "deleted":
+		verb = "Deleted"
+	}
+	return fmt.Sprintf("%s a %s", verb, e.Entity)
 }
 
 func buildActivityData(entries []model.ActivityLog) []ActivityView {
@@ -478,7 +493,7 @@ func buildActivityData(entries []model.ActivityLog) []ActivityView {
 	for _, e := range entries {
 		views = append(views, ActivityView{
 			Action: e.Action,
-			Entity: e.Entity,
+			Phrase: activityPhrase(e),
 			When:   e.CreatedAt.Format("Jan 2, 15:04"),
 		})
 	}

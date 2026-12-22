@@ -1,32 +1,32 @@
 {{define "tasks"}}
 <div id="task-list">
-	{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
-	<div class="tabs">
+	{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+	<div class="tabs" role="group" aria-label="Filter tasks by status">
 		<button class="ghost" hx-get="/app/tasks?status=all" hx-target="#task-list" hx-swap="outerHTML">All</button>
 		<button class="ghost" hx-get="/app/tasks?status=todo" hx-target="#task-list" hx-swap="outerHTML">Todo</button>
 		<button class="ghost" hx-get="/app/tasks?status=in_progress" hx-target="#task-list" hx-swap="outerHTML">In progress</button>
 		<button class="ghost" hx-get="/app/tasks?status=completed" hx-target="#task-list" hx-swap="outerHTML">Completed</button>
 	</div>
 	<table>
-		<tr><th>Title</th><th>Category</th><th>Deadline</th><th>Priority</th><th>Status</th><th></th></tr>
+		<tr><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Deadline</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
 		{{range .Tasks}}
 		<tr class="{{if .Overdue}}overdue{{end}}">
 			<td class="title">{{.Title}}</td>
 			<td>{{.CategoryName}}</td>
-			<td>{{.Deadline}}{{if .Overdue}} ⚠{{end}}</td>
+			<td>{{.Deadline}}{{if .Overdue}} ⚠ overdue{{end}}</td>
 			<td>{{.Priority}}</td>
 			<td><span class="badge {{.StatusClass}}">{{.Status}}</span></td>
 			<td>
 				<div class="actions">
 					{{if .CanStart}}<button class="secondary" hx-post="/app/tasks/{{.ID}}/start" hx-target="#task-list" hx-swap="outerHTML">Start</button>{{end}}
-					{{if .CanComplete}}<button class="secondary" hx-post="/app/tasks/{{.ID}}/complete" hx-target="#task-list" hx-swap="outerHTML">Done</button>{{end}}
+					{{if .CanComplete}}<button class="secondary" hx-post="/app/tasks/{{.ID}}/complete" hx-target="#task-list" hx-swap="outerHTML">Mark done</button>{{end}}
 					{{if .CanArchive}}<button class="ghost" hx-post="/app/tasks/{{.ID}}/archive" hx-target="#task-list" hx-swap="outerHTML">Archive</button>{{end}}
-					<button class="danger" hx-post="/app/tasks/{{.ID}}/delete" hx-confirm="Delete this task?" hx-target="#task-list" hx-swap="outerHTML">Delete</button>
+					<button class="danger" hx-post="/app/tasks/{{.ID}}/delete" hx-confirm="Delete this task permanently? This cannot be undone." hx-target="#task-list" hx-swap="outerHTML">Delete</button>
 				</div>
 			</td>
 		</tr>
 		{{end}}
 	</table>
-	{{if not .Tasks}}<p class="empty">Nothing here yet — add a task above.</p>{{end}}
+	{{if not .Tasks}}<p class="empty">No tasks in this view yet — add one above or switch filters.</p>{{end}}
 </div>
 {{end}}

@@ -17,31 +17,39 @@
 	</nav>
 
 	<main class="wrap">
-		<section class="stats">
-			<div class="stat"><div class="n">{{.Stats.Total}}</div><div class="l">tasks</div></div>
-			<div class="stat"><div class="n">{{.Stats.Open}}</div><div class="l">open</div></div>
+		<section class="stats" aria-label="Your study statistics">
+			<div class="stat"><div class="n">{{.Stats.Total}}</div><div class="l">total tasks</div></div>
+			<div class="stat"><div class="n">{{.Stats.Open}}</div><div class="l">open tasks</div></div>
 			<div class="stat"><div class="n">{{.Stats.Overdue}}</div><div class="l">overdue</div></div>
-			<div class="stat"><div class="n">{{.Stats.Rate30}}%</div><div class="l">done in 30 days</div></div>
+			<div class="stat"><div class="n">{{.Stats.Rate30}}%</div><div class="l">completed in 30 days</div></div>
 		</section>
 
 		<section class="card">
 			<h2>Add a task</h2>
 			<form class="inline" hx-post="/app/tasks" hx-target="#task-list" hx-swap="outerHTML">
-				<label>Title <input name="title" required maxlength="200"></label>
-				<label>Deadline <input type="date" name="deadline" required></label>
-				<label>Priority
-					<select name="priority">
+				<label for="task-title">Title
+					<input id="task-title" name="title" required maxlength="200" placeholder="e.g. Calculus chapter 1">
+				</label>
+				<label for="task-deadline">Deadline
+					<input id="task-deadline" type="date" name="deadline" required>
+				</label>
+				<label for="task-priority">Priority
+					<select id="task-priority" name="priority">
 						<option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option>
 					</select>
 				</label>
-				<label>Category
-					<select name="category_id">
+				<label for="task-category">Category
+					<select id="task-category" name="category_id">
+						<option value="">No category</option>
 						{{range .Categories}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
 					</select>
 				</label>
-				<label>Estimate (min) <input type="number" name="estimate_minutes" value="60" min="15"></label>
-				<button type="submit">Add</button>
+				<label for="task-estimate">Estimate (minutes)
+					<input id="task-estimate" type="number" name="estimate_minutes" value="60" min="15">
+				</label>
+				<button type="submit">Add task</button>
 			</form>
+			<p class="hint">The estimate is how much study time the planner will schedule for this task.</p>
 		</section>
 
 		<section class="card">

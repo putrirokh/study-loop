@@ -21,6 +21,10 @@ services:
       DATABASE_URL: postgres://studyloop:studyloop@db:5432/studyloop?sslmode=disable
       JWT_SECRET: change-me-in-production
       COOKIE_SECURE: "false"
+      REMINDERS_ENABLED: "true"
+      REMINDER_INTERVAL_SECS: "60"
+      SMTP_ADDR: mailhog:1025
+      SMTP_FROM: studyloop@localhost
     ports:
       - "8080:8080"
     depends_on:

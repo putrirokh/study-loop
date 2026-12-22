@@ -448,6 +448,44 @@ func (data *Data) GetUserByEmail(email string) (model.User, error) {
 	return user, nil // Return the found user and nil error
 }
 
+func (data *Data) GetUserByID(id int) (model.User, error) {
+	var user model.User
+	err := data.DB.View(func(tx *bbolt.Tx) error {
+		b := tx.Bucket([]byte("Users"))
+		if b == nil {
+			return fmt.Errorf("users bucket not found")
+		}
+		v := b.Get(itob(id))
+		if v == nil {
+			return ErrRecordNotFound
+		}
+		return json.Unmarshal(v, &user)
+	})
+	if err != nil {
+		return model.User{}, err
+	}
+	return user, nil
+}
+
+func (data *Data) GetUsers() ([]model.User, error) {
+	var users []model.User
+	err := data.DB.View(func(tx *bbolt.Tx) error {
+		b := tx.Bucket([]byte("Users"))
+		if b == nil {
+			return fmt.Errorf("users bucket not found")
+		}
+		return b.ForEach(func(_, v []byte) error {
+			var u model.User
+			if err := json.Unmarshal(v, &u); err != nil {
+				return nil // skip bad records
+			}
+			users = append(users, u)
+			return nil
+		})
+	})
+	return users, err
+}
+
 func (data *Data) CreateUser(user model.User) (model.User, error) {
 	err := data.DB.Update(func(tx *bbolt.Tx) error {
 		usersBucket := tx.Bucket([]byte("Users"))

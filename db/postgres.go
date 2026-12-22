@@ -45,6 +45,21 @@ func (p *PostgresStorage) GetUserByEmail(email string) (model.User, error) {
 	return user, err
 }
 
+func (p *PostgresStorage) GetUserByID(id int) (model.User, error) {
+	var user model.User
+	err := p.DB.First(&user, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return model.User{}, ErrRecordNotFound
+	}
+	return user, err
+}
+
+func (p *PostgresStorage) GetUsers() ([]model.User, error) {
+	var users []model.User
+	err := p.DB.Order("id").Find(&users).Error
+	return users, err
+}
+
 func (p *PostgresStorage) CreateUser(user model.User) (model.User, error) {
 	if err := p.DB.Create(&user).Error; err != nil {
 		return model.User{}, err

@@ -18,6 +18,8 @@ var ErrRecordNotFound = errors.New("record not found")
 type Storage interface {
 	// Users
 	GetUserByEmail(email string) (model.User, error)
+	GetUserByID(id int) (model.User, error)
+	GetUsers() ([]model.User, error)
 	CreateUser(user model.User) (model.User, error)
 	GetUserTaskCategory(userID int) ([]model.UserTaskCategory, error)
 

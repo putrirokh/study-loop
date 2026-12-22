@@ -38,6 +38,7 @@ type Task struct {
 	EstimateMinutes int        `json:"estimate_minutes"` // study time the planner schedules
 	Version         int        `json:"version"`          // bumped on every update, for conflict detection
 	CompletedAt     *time.Time `json:"completed_at,omitempty"`
+	RemindedAt      *time.Time `json:"reminded_at,omitempty"` // set when the deadline email went out
 }
 
 type TaskCategory struct {

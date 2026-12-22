@@ -8,6 +8,7 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
@@ -26,6 +27,9 @@ var templateFS embed.FS
 
 //go:embed static
 var staticFS embed.FS
+
+// staticRoot strips the "static/" prefix so URLs map directly to files.
+var staticRoot, _ = fs.Sub(staticFS, "static")
 
 type Handler struct {
 	users      service.UserService
@@ -63,7 +67,7 @@ func New(
 // middleware, which redirects browsers to /login when the cookie is
 // missing.
 func (h *Handler) Register(r *gin.Engine) {
-	r.StaticFS("/static", http.FS(staticFS))
+	r.StaticFS("/static", http.FS(staticRoot))
 
 	r.GET("/login", h.loginPage)
 	r.POST("/login", h.loginSubmit)

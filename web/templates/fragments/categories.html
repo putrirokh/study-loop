@@ -1,0 +1,24 @@
+{{define "categories"}}
+<div id="category-list">
+	{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+	{{if .Categories}}
+	<table>
+		<tr><th scope="col">Name</th><th scope="col">Actions</th></tr>
+		{{range .Categories}}
+		<tr>
+			<td>
+				<form class="inline" hx-post="/app/categories/{{.ID}}/rename" hx-target="#category-list" hx-swap="outerHTML">
+					<label for="category-name-{{.ID}}" class="sr-only">Category name</label>
+					<input id="category-name-{{.ID}}" name="name" value="{{.Name}}" required maxlength="100">
+					<button type="submit" class="secondary">Rename</button>
+				</form>
+			</td>
+			<td>
+				<button class="danger" hx-post="/app/categories/{{.ID}}/delete" hx-confirm="Delete this category? Tasks in it stay, but will show no category." hx-target="#category-list" hx-swap="outerHTML">Delete</button>
+			</td>
+		</tr>
+		{{end}}
+	</table>
+	{{else}}<p class="empty">No categories yet — add one above.</p>{{end}}
+</div>
+{{end}}

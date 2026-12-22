@@ -1157,6 +1157,112 @@ var _ = Describe("Task Tracker Plus", Ordered, func() {
 					Expect(w.Body.String()).To(ContainSubstring("event: refresh"))
 				})
 			})
+
+			Describe("Task editing", func() {
+				It("should open a prefilled edit form and save field changes", func() {
+					cookie := SetCookie(apiServer)
+
+					r, _ := http.NewRequest("GET", "/app/tasks/1/edit", nil)
+					r.AddCookie(cookie)
+					w := httptest.NewRecorder()
+					apiServer.ServeHTTP(w, r)
+					Expect(w.Code).To(Equal(http.StatusOK))
+					Expect(w.Body.String()).To(ContainSubstring(`value="Task 1"`))
+
+					r, _ = http.NewRequest("POST", "/app/tasks/1/update",
+						strings.NewReader("title=Renamed+task&deadline=2023-06-15&priority=4&category_id=2&estimate_minutes=45"))
+					r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+					r.AddCookie(cookie)
+					w = httptest.NewRecorder()
+					apiServer.ServeHTTP(w, r)
+					Expect(w.Code).To(Equal(http.StatusOK))
+					Expect(w.Body.String()).To(ContainSubstring("Renamed task"))
+				})
+
+				It("should restart an in-progress task back to todo", func() {
+					cookie := SetCookie(apiServer)
+
+					r, _ := http.NewRequest("POST", "/app/tasks/1/restart", nil)
+					r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+					r.AddCookie(cookie)
+					w := httptest.NewRecorder()
+					apiServer.ServeHTTP(w, r)
+					Expect(w.Code).To(Equal(http.StatusOK))
+					Expect(w.Body.String()).To(ContainSubstring("badge todo"))
+					Expect(w.Body.String()).To(ContainSubstring("Start"))
+				})
+			})
+
+			Describe("Planner start date", func() {
+				When("the start date is in the past", func() {
+					It("should reject it with a clear message", func() {
+						cookie := SetCookie(apiServer)
+
+						r, _ := http.NewRequest("POST", "/app/planner",
+							strings.NewReader("daily_minutes=60&days=14&start_date=2020-01-01"))
+						r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+						r.AddCookie(cookie)
+						w := httptest.NewRecorder()
+						apiServer.ServeHTTP(w, r)
+						Expect(w.Code).To(Equal(http.StatusOK))
+						Expect(w.Body.String()).To(ContainSubstring("Start date must be today or later"))
+					})
+				})
+			})
+
+			Describe("Category management", func() {
+				It("should create, rename and delete categories from the UI", func() {
+					cookie := SetCookie(apiServer)
+
+					r, _ := http.NewRequest("GET", "/categories", nil)
+					r.AddCookie(cookie)
+					w := httptest.NewRecorder()
+					apiServer.ServeHTTP(w, r)
+					Expect(w.Code).To(Equal(http.StatusOK))
+					Expect(w.Body.String()).To(ContainSubstring("Add a category"))
+
+					r, _ = http.NewRequest("POST", "/app/categories", strings.NewReader("name=Exams"))
+					r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+					r.AddCookie(cookie)
+					w = httptest.NewRecorder()
+					apiServer.ServeHTTP(w, r)
+					Expect(w.Code).To(Equal(http.StatusOK))
+					Expect(w.Body.String()).To(ContainSubstring("Exams"))
+
+					r, _ = http.NewRequest("POST", "/app/categories/1/rename", strings.NewReader("name=Finals"))
+					r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+					r.AddCookie(cookie)
+					w = httptest.NewRecorder()
+					apiServer.ServeHTTP(w, r)
+					Expect(w.Code).To(Equal(http.StatusOK))
+					Expect(w.Body.String()).To(ContainSubstring("Finals"))
+
+					r, _ = http.NewRequest("POST", "/app/categories/1/delete", nil)
+					r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+					r.AddCookie(cookie)
+					w = httptest.NewRecorder()
+					apiServer.ServeHTTP(w, r)
+					Expect(w.Code).To(Equal(http.StatusOK))
+					// Only the renamed category disappears; the other fixture
+					// categories stay.
+					Expect(w.Body.String()).To(ContainSubstring("Category 2"))
+					Expect(w.Body.String()).ToNot(ContainSubstring("Finals"))
+				})
+			})
+
+			Describe("Activity page", func() {
+				It("should render with a chosen limit", func() {
+					cookie := SetCookie(apiServer)
+
+					r, _ := http.NewRequest("GET", "/activity?limit=25", nil)
+					r.AddCookie(cookie)
+					w := httptest.NewRecorder()
+					apiServer.ServeHTTP(w, r)
+					Expect(w.Code).To(Equal(http.StatusOK))
+					Expect(w.Body.String()).To(ContainSubstring(`value="25" selected`))
+					Expect(w.Body.String()).To(ContainSubstring("Back to dashboard"))
+				})
+			})
 		})
 	})
 })

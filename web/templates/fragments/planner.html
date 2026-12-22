@@ -7,9 +7,12 @@
 		<label for="planner-days">Plan length (days)
 			<input id="planner-days" type="number" name="days" value="14" min="1" max="365">
 		</label>
+		<label for="planner-start">Start date
+			<input id="planner-start" type="date" name="start_date">
+		</label>
 		<button type="submit">Create study plan</button>
 	</form>
-	<p class="hint">Blocks are spread across days until each task's estimate is used up or its deadline passes. Creating a new plan replaces the previous one.</p>
+	<p class="hint">Blocks are spread across days until each task's estimate is used up or its deadline passes. Creating a new plan replaces the previous one. Leave the start date empty to start today.</p>
 	{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
 	{{if .ByDay}}
 	<div class="days">

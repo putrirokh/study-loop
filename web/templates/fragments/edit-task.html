@@ -1,0 +1,36 @@
+{{define "edit-task"}}
+<tr>
+	<td colspan="6">
+		{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+		<form class="inline" hx-post="/app/tasks/{{.Task.ID}}/update" hx-target="#task-list" hx-swap="outerHTML">
+			<label for="edit-title">Title
+				<input id="edit-title" name="title" value="{{.Task.Title}}" required maxlength="200">
+			</label>
+			<label for="edit-deadline">Deadline
+				<input id="edit-deadline" type="date" name="deadline" value="{{.Task.Deadline}}" required>
+			</label>
+			<label for="edit-priority">Priority
+				<select id="edit-priority" name="priority">
+					{{$p := .Task.Priority}}
+					<option value="1" {{if eq $p 1}}selected{{end}}>1</option>
+					<option value="2" {{if eq $p 2}}selected{{end}}>2</option>
+					<option value="3" {{if eq $p 3}}selected{{end}}>3</option>
+					<option value="4" {{if eq $p 4}}selected{{end}}>4</option>
+					<option value="5" {{if eq $p 5}}selected{{end}}>5</option>
+				</select>
+			</label>
+			<label for="edit-category">Category
+				<select id="edit-category" name="category_id">
+					<option value="">No category</option>
+					{{range .Categories}}<option value="{{.ID}}" {{if eq $.Task.CategoryID .ID}}selected{{end}}>{{.Name}}</option>{{end}}
+				</select>
+			</label>
+			<label for="edit-estimate">Estimate (minutes)
+				<input id="edit-estimate" type="number" name="estimate_minutes" value="{{.Task.EstimateMinutes}}" min="15">
+			</label>
+			<button type="submit">Save</button>
+			<button type="button" class="ghost" hx-get="/app/tasks" hx-target="#task-list" hx-swap="outerHTML">Cancel</button>
+		</form>
+	</td>
+</tr>
+{{end}}

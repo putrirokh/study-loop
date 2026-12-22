@@ -77,13 +77,20 @@ func (h *Handler) Register(r *gin.Engine) {
 	app := r.Group("/")
 	app.Use(middleware.Auth())
 	app.GET("/", h.dashboard)
+	app.GET("/categories", h.categoriesPage)
+	app.GET("/activity", h.activityPage)
 	app.GET("/app/tasks", h.tasksFragment)
 	app.POST("/app/tasks", h.addTask)
+	app.GET("/app/tasks/:id/edit", h.taskEditForm)
 	app.POST("/app/tasks/:id/:action", h.taskAction)
 	app.GET("/app/planner", h.plannerFragment)
 	app.POST("/app/planner", h.generatePlanner)
 	app.GET("/app/stats", h.statsFragment)
 	app.GET("/app/activity", h.activityFragment)
+	app.GET("/app/categories", h.categoriesFragment)
+	app.POST("/app/categories", h.categoryAdd)
+	app.POST("/app/categories/:id/rename", h.categoryRename)
+	app.POST("/app/categories/:id/delete", h.categoryDelete)
 }
 
 func (h *Handler) render(c *gin.Context, name string, data any) {
@@ -214,6 +221,13 @@ type TaskListData struct {
 	Error string
 }
 
+// EditTaskData powers the inline edit row.
+type EditTaskData struct {
+	Task       model.Task
+	Categories []model.Category
+	Error      string
+}
+
 func statusClass(status string) string {
 	return strings.ReplaceAll(strings.ToLower(status), " ", "-")
 }
@@ -320,8 +334,10 @@ func (h *Handler) addTask(c *gin.Context) {
 	h.renderTasks(c, userID, "")
 }
 
-// taskAction handles the per-row buttons: start / complete / archive /
-// delete, then re-renders the list.
+// taskAction handles the per-row buttons: start / restart / complete /
+// archive / delete / update, then re-renders the list. "update" is the
+// Save button of the inline edit form — it changes fields, never the
+// lifecycle status.
 func (h *Handler) taskAction(c *gin.Context) {
 	userID := c.MustGet("id").(int)
 
@@ -348,6 +364,9 @@ func (h *Handler) taskAction(c *gin.Context) {
 		newStatus = domain.StatusCompleted
 	case "archive":
 		newStatus = domain.StatusArchived
+	case "update":
+		h.updateTaskFields(c, userID, existing)
+		return
 	case "delete":
 		if err := h.tasks.Delete(userID, id); err != nil {
 			h.renderTasks(c, userID, "Could not delete the task.")
@@ -372,6 +391,69 @@ func (h *Handler) taskAction(c *gin.Context) {
 	}
 
 	h.renderTasks(c, userID, "")
+}
+
+// updateTaskFields applies the edit form: fields change, the lifecycle
+// status and ownership stay as they are.
+func (h *Handler) updateTaskFields(c *gin.Context, userID int, existing *model.Task) {
+	title := strings.TrimSpace(c.PostForm("title"))
+	deadline := c.PostForm("deadline")
+	if title == "" || deadline == "" {
+		h.renderEditForm(c, *existing, h.categoriesForForm(), "Title and deadline are required.")
+		return
+	}
+	if _, err := time.Parse("2006-01-02", deadline); err != nil {
+		h.renderEditForm(c, *existing, h.categoriesForForm(), "Deadline must be a date (YYYY-MM-DD).")
+		return
+	}
+
+	priority, _ := strconv.Atoi(c.PostForm("priority"))
+	if priority < 1 || priority > 5 {
+		priority = existing.Priority
+	}
+	estimate, _ := strconv.Atoi(c.PostForm("estimate_minutes"))
+	if estimate < 0 {
+		estimate = existing.EstimateMinutes
+	}
+	categoryID, _ := strconv.Atoi(c.PostForm("category_id"))
+
+	updated := *existing
+	updated.Title = title
+	updated.Deadline = deadline
+	updated.Priority = priority
+	updated.CategoryID = categoryID
+	updated.EstimateMinutes = estimate
+	updated.Version = existing.Version + 1
+
+	if err := h.tasks.Update(userID, &updated); err != nil {
+		h.renderEditForm(c, *existing, h.categoriesForForm(), "Could not save the task.")
+		return
+	}
+
+	h.renderTasks(c, userID, "")
+}
+
+func (h *Handler) renderEditForm(c *gin.Context, task model.Task, categories []model.Category, errMessage string) {
+	h.render(c, "edit-task", EditTaskData{Task: task, Categories: categories, Error: errMessage})
+}
+
+// taskEditForm renders the inline edit row for one task.
+func (h *Handler) taskEditForm(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+
+	existing, err := h.tasks.GetByID(id)
+	if err != nil || existing.UserID != userID {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	h.render(c, "edit-task", EditTaskData{Task: *existing, Categories: h.categoriesForForm()})
 }
 
 // ---- planner fragment ----
@@ -442,11 +524,22 @@ func (h *Handler) generatePlanner(c *gin.Context) {
 
 	dailyMinutes, _ := strconv.Atoi(c.PostForm("daily_minutes"))
 	days, _ := strconv.Atoi(c.PostForm("days"))
-	req := model.PlannerRequest{DailyMinutes: dailyMinutes, Days: days}
+	req := model.PlannerRequest{DailyMinutes: dailyMinutes, Days: days, StartDate: c.PostForm("start_date")}
 
 	if req.DailyMinutes <= 0 {
 		h.render(c, "planner", PlannerData{Error: "Daily minutes must be positive."})
 		return
+	}
+	if req.StartDate != "" {
+		parsed, err := time.Parse("2006-01-02", req.StartDate)
+		if err != nil {
+			h.render(c, "planner", PlannerData{Error: "Start date must be a valid date (YYYY-MM-DD)."})
+			return
+		}
+		if parsed.Format("2006-01-02") < time.Now().Format("2006-01-02") {
+			h.render(c, "planner", PlannerData{Error: "Start date must be today or later."})
+			return
+		}
 	}
 
 	resp, err := h.tasks.GeneratePlanner(userID, req)
@@ -491,6 +584,112 @@ func (h *Handler) plannerFragment(c *gin.Context) {
 func (h *Handler) activityFragment(c *gin.Context) {
 	userID := c.MustGet("id").(int)
 	h.render(c, "activity", h.buildActivityData(userID, 10))
+}
+
+// ---- categories page ----
+
+type CategoryListData struct {
+	Categories []model.Category
+	Error      string
+}
+
+func (h *Handler) buildCategoryListData(errMessage string) CategoryListData {
+	cats, err := h.categories.GetList()
+	if err != nil {
+		cats = []model.Category{}
+	}
+	return CategoryListData{Categories: cats, Error: errMessage}
+}
+
+func (h *Handler) categoriesPage(c *gin.Context) {
+	h.render(c, "categories.html", gin.H{"List": h.buildCategoryListData("")})
+}
+
+func (h *Handler) categoriesFragment(c *gin.Context) {
+	h.render(c, "categories", h.buildCategoryListData(""))
+}
+
+func (h *Handler) categoryAdd(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	name := strings.TrimSpace(c.PostForm("name"))
+	if name == "" {
+		h.render(c, "categories", h.buildCategoryListData("Category name is required."))
+		return
+	}
+	if existing, err := h.categories.GetList(); err == nil {
+		for _, cat := range existing {
+			if strings.EqualFold(cat.Name, name) {
+				h.render(c, "categories", h.buildCategoryListData("A category with this name already exists."))
+				return
+			}
+		}
+	}
+
+	if err := h.categories.Store(userID, &model.Category{Name: name}); err != nil {
+		h.render(c, "categories", h.buildCategoryListData("Could not save the category."))
+		return
+	}
+
+	h.render(c, "categories", h.buildCategoryListData(""))
+}
+
+func (h *Handler) categoryRename(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+
+	name := strings.TrimSpace(c.PostForm("name"))
+	if name == "" {
+		h.render(c, "categories", h.buildCategoryListData("Category name is required."))
+		return
+	}
+
+	if err := h.categories.Update(userID, id, model.Category{ID: id, Name: name}); err != nil {
+		h.render(c, "categories", h.buildCategoryListData("Could not rename the category."))
+		return
+	}
+
+	h.render(c, "categories", h.buildCategoryListData(""))
+}
+
+func (h *Handler) categoryDelete(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+
+	if err := h.categories.Delete(userID, id); err != nil {
+		h.render(c, "categories", h.buildCategoryListData("Could not delete the category."))
+		return
+	}
+
+	h.render(c, "categories", h.buildCategoryListData(""))
+}
+
+// ---- activity page ----
+
+func (h *Handler) activityPage(c *gin.Context) {
+	userID := c.MustGet("id").(int)
+
+	limit := 50
+	if v := c.Query("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 200 {
+			limit = n
+		}
+	}
+
+	h.render(c, "activity_page.html", gin.H{
+		"Activity": h.buildActivityData(userID, limit),
+		"Limit":    limit,
+	})
 }
 
 // ---- activity fragment ----

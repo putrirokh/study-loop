@@ -112,6 +112,17 @@ tr.overdue td.title { color: var(--danger); }
 .warn { color: var(--warn); }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 8px 0 0; }
 .when { color: var(--muted); }
+.sr-only {
+	position: absolute;
+	width: 1px; height: 1px;
+	padding: 0; margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+nav.topbar a { color: var(--ink); text-decoration: none; font-size: 0.92rem; }
+nav.topbar a:hover { color: var(--accent); }
 
 /* ---- planner ---- */
 .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }

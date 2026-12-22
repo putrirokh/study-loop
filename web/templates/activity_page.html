@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>StudyLoop — activity</title>
+	<link rel="stylesheet" href="/static/style.css">
+	<script src="/static/htmx.min.js"></script>
+</head>
+<body>
+	<nav class="topbar">
+		<span class="brand">StudyLoop</span>
+		<a href="/">Dashboard</a>
+		<a href="/categories">Categories</a>
+		<span class="spacer"></span>
+		<form method="post" action="/logout" style="margin: 0;">
+			<button type="submit" class="ghost">Sign out</button>
+		</form>
+	</nav>
+
+	<main class="wrap">
+		<section class="card">
+			<h2>Activity</h2>
+			<p class="hint" style="margin-top: 0;">Every change you make to tasks and categories, newest first.</p>
+			<form class="inline" method="get" action="/activity">
+				<label for="activity-limit">Show
+					<select id="activity-limit" name="limit">
+						{{$l := .Limit}}
+						<option value="25" {{if eq $l 25}}selected{{end}}>25 entries</option>
+						<option value="50" {{if eq $l 50}}selected{{end}}>50 entries</option>
+						<option value="100" {{if eq $l 100}}selected{{end}}>100 entries</option>
+						<option value="200" {{if eq $l 200}}selected{{end}}>200 entries</option>
+					</select>
+				</label>
+				<button type="submit" class="secondary">Apply</button>
+			</form>
+			{{template "activity" .Activity}}
+		</section>
+
+		<p><a href="/">← Back to dashboard</a></p>
+	</main>
+</body>
+</html>
